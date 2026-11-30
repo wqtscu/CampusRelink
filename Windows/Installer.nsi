@@ -1,0 +1,91 @@
+Unicode true
+!include "MUI2.nsh"
+!include "LogicLib.nsh"
+!include "WinVer.nsh"
+
+!define STARTUP "Software\Microsoft\Windows\CurrentVersion\Run"
+!define UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\LightLink"
+!define VERSION "1.0.2"
+
+Name "银杏连"
+OutFile "${OUT_DIR}/GinkgoLink-Windows-Setup.exe"
+InstallDir "$LOCALAPPDATA\Programs\LightLink"
+RequestExecutionLevel user
+SetCompressor /SOLID lzma
+BrandingText "银杏连"
+VIProductVersion "1.0.2.0"
+VIAddVersionKey /LANG=2052 "ProductName" "银杏连"
+VIAddVersionKey /LANG=2052 "FileVersion" "${VERSION}"
+VIAddVersionKey /LANG=2052 "FileDescription" "银杏连校园网安装程序"
+VIAddVersionKey /LANG=2052 "LegalCopyright" "银杏连"
+!define MUI_ICON "../Shared/Art/LightLink.ico"
+!define MUI_UNICON "../Shared/Art/LightLink.ico"
+!insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_TITLE "银杏连已安装"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\LightLink.exe"
+!define MUI_FINISHPAGE_RUN_TEXT "打开银杏连"
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "SimpChinese"
+
+Function .onInit
+  SetShellVarContext current
+  ${IfNot} ${AtLeastWin10}
+    MessageBox MB_ICONINFORMATION "需要 Windows 10 或 Windows 11。"
+    Abort
+  ${EndIf}
+  ReadRegDWORD $0 HKLM "SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" "Release"
+  ${If} $0 < 528040
+    MessageBox MB_ICONINFORMATION "需要 .NET Framework 4.8 或更高版本。"
+    Abort
+  ${EndIf}
+FunctionEnd
+
+Section "银杏连"
+  SetOutPath "$INSTDIR"
+  SetOverwrite on
+  ClearErrors
+  File /oname=LightLink.exe "${OUT_DIR}/GinkgoLink.exe"
+  ${If} ${Errors}
+    MessageBox MB_ICONEXCLAMATION "无法更新文件。请从托盘退出银杏连后重试。"
+    Abort
+  ${EndIf}
+  ReadRegStr $0 HKCU "${UNINSTALL}" "DisplayVersion"
+  ${If} $0 == "0.2.0"
+    Delete "$INSTDIR\LightLink.exe.config"
+    ReadRegStr $1 HKCU "${STARTUP}" "LightLink"
+    ${If} $1 == '$\"$INSTDIR\LightLink.exe$\" --background'
+      WriteRegStr HKCU "${STARTUP}" "LightLinkCampus" '$\"$INSTDIR\LightLink.exe$\" --background'
+      DeleteRegValue HKCU "${STARTUP}" "LightLink"
+    ${EndIf}
+    Delete "$SMPROGRAMS\轻连\卸载轻连.lnk"
+    Delete "$SMPROGRAMS\轻连\轻连.lnk"
+    RMDir "$SMPROGRAMS\轻连"
+  ${EndIf}
+  Delete "$SMPROGRAMS\轻连.lnk"
+  WriteUninstaller "$INSTDIR\Uninstall.exe"
+  CreateShortCut "$SMPROGRAMS\银杏连.lnk" "$INSTDIR\LightLink.exe"
+  WriteRegStr HKCU "${UNINSTALL}" "DisplayName" "银杏连"
+  WriteRegStr HKCU "${UNINSTALL}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${UNINSTALL}" "DisplayIcon" "$INSTDIR\LightLink.exe"
+  WriteRegStr HKCU "${UNINSTALL}" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
+SectionEnd
+
+Section "Uninstall"
+  SetShellVarContext current
+  ClearErrors
+  Delete "$INSTDIR\LightLink.exe"
+  ${If} ${Errors}
+    MessageBox MB_ICONEXCLAMATION "请从托盘退出银杏连后重试。"
+    Abort
+  ${EndIf}
+  ReadRegStr $0 HKCU "${STARTUP}" "LightLinkCampus"
+  ${If} $0 == '$\"$INSTDIR\LightLink.exe$\" --background'
+    DeleteRegValue HKCU "${STARTUP}" "LightLinkCampus"
+  ${EndIf}
+  Delete "$SMPROGRAMS\银杏连.lnk"
+  Delete "$INSTDIR\Uninstall.exe"
+  DeleteRegKey HKCU "${UNINSTALL}"
+  RMDir "$INSTDIR"
+SectionEnd

@@ -1,0 +1,4 @@
+module CampusHTTP {
+    header "CampusHTTP.h"
+    export *
+}
