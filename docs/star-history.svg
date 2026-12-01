@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="280" viewBox="0 0 760 280" role="img" aria-labelledby="title desc">
+  <title id="title">银杏连 GitHub Star 趋势</title>
+  <desc id="desc">北京时间 2026-12-01，首次采样，0 Star。尚无可绘制的历史区间。</desc>
+  <!-- star-observations: [["2026-12-01",0]] -->
+  <rect x="1" y="1" width="758" height="278" rx="18" fill="#f7faf6" stroke="#d4e0d3"/>
+  <g font-family="system-ui, 'Microsoft YaHei', sans-serif" fill="#203b2e">
+    <text x="30" y="42" font-size="22" font-weight="700">GitHub Star 趋势</text>
+    <text x="30" y="65" font-size="13" fill="#466452">GitHub 仓库采样 · 北京时间</text>
+    <rect x="631" y="23" width="99" height="34" rx="17" fill="#dcefe0"/>
+    <text x="680" y="45" text-anchor="middle" font-size="15" font-weight="600">★ 0 Star</text>
+    <g fill="none" stroke="#ccdacd"><path d="M70 97H716M70 155H716M70 213H716"/><path d="M70 95V213H716" stroke="#78967e"/></g>
+    <g font-size="13" text-anchor="end" fill="#466452"><text x="57" y="102">2</text><text x="57" y="160">1</text><text x="57" y="218">0</text></g>
+    <path d="M390 213V104" stroke="#bad0bd" stroke-dasharray="4 4"/>
+    <circle cx="390" cy="213" r="6" fill="#237744" stroke="#f7faf6" stroke-width="2"/>
+    <text x="390" y="242" text-anchor="middle" font-size="14">2026-12-01</text>
+    <text x="390" y="263" text-anchor="middle" font-size="12" fill="#466452">首次记录，暂未形成历史曲线</text>
+  </g>
+</svg>

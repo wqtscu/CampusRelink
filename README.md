@@ -45,3 +45,9 @@
 ## 隐私
 
 只有已保存的校园 Wi-Fi 才会触发后台认证。登录凭据保存在本机，macOS 使用系统钥匙串，Windows 使用当前用户的 DPAPI。外网连通性通过单独的 HTTPS 请求检查。
+
+## Star 趋势
+
+[![银杏连 GitHub Star 趋势](docs/star-history.svg)](https://github.com/keithbuildlab/GinkgoLink/stargazers)
+
+图表使用 GitHub 的仓库 Star 总数，按北京时间记录，未使用第三方图表服务。
