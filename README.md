@@ -1,37 +1,47 @@
+<div align="center">
+
 # 银杏连 · GinkgoLink
 
-银杏连帮你在校园网网页认证失效后自动重新登录。用系统加入校园 Wi-Fi，保存一次校园网账号，就可以让银杏连在后台检查连接。Mac 从睡眠唤醒时，也会重新检查校园网认证和外网连通性。
+**让校园 Wi-Fi 的网页认证掉线后自动重连。**
 
-[下载 macOS 1.0.12](https://github.com/keithbuildlab/GinkgoLink/releases/tag/v1.0.12) · [源码构建说明](docs/BUILD.md)
+[下载 macOS 预发布版](https://github.com/keithbuildlab/GinkgoLink/releases/tag/v1.0.12) · [Windows 构建说明](docs/BUILD.md) · [查看全部发行版](https://github.com/keithbuildlab/GinkgoLink/releases)
 
-## macOS 界面
+</div>
+
+## 它做什么
+
+先用系统加入校园 Wi-Fi，再在银杏连里保存一次**校园网网页认证**账号。开启「自动连接」后，银杏连会在后台检查连接，并在认证失效时尝试重新登录。macOS 从睡眠唤醒后也会重新检查。不替代系统 Wi-Fi 设置，不需要在银杏连里保存无线密码。
+
+## 看一眼界面
 
 | 未连接 | 质量较差 | 连接良好 |
-| --- | --- | --- |
-| ![未连接，等待校园 Wi-Fi](docs/screenshots/macos-offline.png) | ![质量较差，示例延迟 380 毫秒](docs/screenshots/macos-weak.png) | ![连接良好，示例延迟 70 毫秒](docs/screenshots/macos-good.png) |
+| :---: | :---: | :---: |
+| ![等待校园 Wi-Fi](docs/screenshots/macos-offline.png) | ![质量较差，示例延迟 380 毫秒](docs/screenshots/macos-weak.png) | ![连接良好，示例延迟 70 毫秒](docs/screenshots/macos-good.png) |
 
-截图使用同版本 macOS 界面和模拟网络状态。菜单栏也用空心、琥珀色实心和绿色实心的银杏图标依次表示这三种状态。
+上图是 macOS 版的模拟状态。菜单栏用空心、琥珀色实心和绿色实心银杏图标对应这三种状态。
 
 ## 安装
 
-需要 **macOS 13 或更新版本**，支持 Apple Silicon 和 Intel。打开 Releases 中的 `GinkgoLink-macOS-1.0.12.dmg`，把「银杏连」拖进「应用程序」，再从「应用程序」打开。
+| 平台 | 获取方式 |
+| --- | --- |
+| **macOS 13 或更新版本** · Apple Silicon / Intel | 下载 [macOS 1.0.12](https://github.com/keithbuildlab/GinkgoLink/releases/tag/v1.0.12)，打开 `GinkgoLink-macOS-1.0.12.dmg`，把「银杏连」拖入「应用程序」后打开。 |
+| **Windows** | 此仓库包含 Windows 源码。当前 GitHub 发行版仅附 macOS 安装包，Windows 可按[构建说明](docs/BUILD.md)打包。 |
 
-当前提供私有预发布包，沿用本机的 Apple Development 签名，尚未通过 Apple 公证。其他 Mac 首次打开时可能被 Gatekeeper 拦截。面向公众分发的版本需要 Developer ID 签名和公证。[Apple 分发说明](https://developer.apple.com/macos/distribution/)
+> macOS 安装包为私有预发布，使用 Apple Development 签名，尚未通过 Apple 公证。在其他 Mac 上首次运行可能被 Gatekeeper 拦截。[Apple 分发说明](https://developer.apple.com/macos/distribution/)
 
-## 第一次连接
+## 三步开始
 
-1. 在 macOS 的 Wi-Fi 菜单中加入校园 Wi-Fi。需要无线密码时，在系统的 Wi-Fi 界面输入。
-2. 打开银杏连，点右上角的 **＋**，再点「识别登录页」。可以先让银杏连自动识别。识别失败时，填入学校提供的校园网登录地址后重试。
-3. 填写校园网网页认证的账号和密码，点「保存并连接」。
-4. 打开「自动连接」。希望每次登录 Mac 后自动运行时，也打开「登录时启动」。关闭窗口后，银杏连仍在后台运行，可以从 Dock 或菜单栏重新打开。要结束运行，在菜单栏选「退出银杏连」。
+1. **连接 Wi-Fi。** 从系统 Wi-Fi 菜单加入学校网络；无线密码也在系统界面输入。
+2. **保存网页登录。** 打开银杏连，点右上角「＋」→「识别登录页」。如未自动识别，输入学校提供的登录地址再试，随后填写网页认证账号、密码，点「保存并连接」。
+3. **开启自动连接。** 想每次登录系统后自动运行，再打开「登录时启动」。关窗口不等于退出；macOS 上可从 Dock 或菜单栏重新打开，或从菜单栏退出。
 
-## 修改账号或处理连接问题
+## 常见问题
 
-- **更新或删除账号**。点首页的 **＋** 打开登录信息。保存过多个校园网时，可切换要编辑的网络。点「删除」会立即移除该网络的配置和已存的钥匙串凭据。
-- **识别不到 Wi-Fi**。点 **＋** →「允许识别 Wi-Fi」，按系统提示授予位置权限。系统要求访问本地网络或批准登录项时，可在系统设置中为银杏连开启对应权限。
-- **门户无法自动登录**。银杏连支持 Dr.COM 适配和可识别的标准网页表单。需要验证码、短信或复杂脚本的门户，可在浏览器手动完成认证。VPN 若拦截校园认证地址，可在 VPN 中为该地址设置直连。
-- **卸载**。点首页底部的「卸载银杏连…」并确认移到废纸篓。应用会取消登录时启动并退出，已保存的校园网和凭据可供重新安装后继续使用。如需一并清除，请先在 **＋** 中删除对应网络。
+- **换账号或删配置：** 从「＋」打开编辑页。若保存过多个校园网，先选中要编辑的网络。macOS 点「删除」会立即移除该网络的配置及钥匙串凭据。
+- **Mac 上识别不到 Wi-Fi：** 从「＋」点「允许识别 Wi-Fi」，按系统提示授予位置权限。若系统要求访问本地网络或批准登录项，在系统设置中为银杏连开启对应权限。
+- **登录页无法自动处理：** 支持 Dr.COM 和可识别的标准表单。验证码、短信或复杂脚本请在浏览器手动处理。若 VPN 拦截校园网认证地址，可在 VPN 中为该地址设直连。
+- **Mac 上卸载：** 首页底部点「卸载银杏连…」→「移到废纸篓」。这会取消登录时启动并退出，但保留校园网配置和登录信息。若要一并清除，请在卸载前从「＋」删除对应网络。
 
-银杏连仅为已保存的校园 Wi-Fi 发起后台认证。macOS 凭据保存在系统钥匙串，Windows 凭据使用当前用户的 DPAPI 保护。外网连通性检查使用独立的 HTTPS 请求。
+## 隐私
 
-仓库包含 macOS 和 Windows 源码。本发行版提供 macOS 安装包，Windows 版可参考[构建说明](docs/BUILD.md)。
+只有已保存的校园 Wi-Fi 才会触发后台认证。登录凭据保存在本机，macOS 使用系统钥匙串，Windows 使用当前用户的 DPAPI。外网连通性通过单独的 HTTPS 请求检查。
