@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -9,8 +9,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("银杏连")]
 [assembly: AssemblyCompany("LightLink")]
-[assembly: AssemblyVersion("1.0.2.0")]
-[assembly: AssemblyFileVersion("1.0.2.0")]
+[assembly: AssemblyVersion("1.0.12.0")]
+[assembly: AssemblyFileVersion("1.0.12.0")]
 
 namespace LightLink {
     static class Theme {
@@ -41,13 +41,22 @@ namespace LightLink {
             catch { MessageBox.Show("请从 Windows 设置打开此页面。", "银杏连"); }
         }
 
+        internal static void FillRound(Graphics g, Rectangle r, int radius, Color color) {
+            if (r.Width <= 0 || r.Height <= 0) return;
+            int d = Math.Max(1, Math.Min(radius * 2, Math.Min(r.Width, r.Height)));
+            using (var path = new GraphicsPath()) using (var brush = new SolidBrush(color)) {
+                path.AddArc(r.X, r.Y, d, d, 180, 90);
+                path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+                path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+                path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+                path.CloseFigure();
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.FillPath(brush, path);
+            }
+        }
+
         public static Button Action(string text, bool primary) {
-            var button = new Button {
-                Text = text, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand, AutoSize = false,
-                BackColor = primary ? Accent : Color.White, ForeColor = primary ? Color.White : Ink
-            };
-            button.FlatAppearance.BorderColor = primary ? Accent : Border;
-            return button;
+            return new CampusAction(primary) { Text = text };
         }
 
         public static Label Label(string text, float size, bool bold = false) {
@@ -87,28 +96,130 @@ namespace LightLink {
         }
     }
 
+    sealed class CampusAction : Button {
+        readonly bool primary;
+        bool pressed;
+        public CampusAction(bool primary) {
+            this.primary = primary;
+            SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            Font = new Font("Microsoft YaHei UI", 9f, FontStyle.Regular);
+            BackColor = Theme.Paper;
+            ForeColor = primary ? Color.White : Theme.Ink;
+            Cursor = Cursors.Hand;
+        }
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); pressed = true; Invalidate(); }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); pressed = false; Invalidate(); }
+        protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); pressed = false; Invalidate(); }
+        protected override void OnPaint(PaintEventArgs e) {
+            e.Graphics.Clear(BackColor);
+            int r = 6 * DeviceDpi / 96;
+            var bounds = Rectangle.Inflate(ClientRectangle, -1, -1);
+            if (primary) Theme.FillRound(e.Graphics, bounds, r, !Enabled ? Color.FromArgb(141, 180, 162) : pressed ? Color.FromArgb(42, 106, 82) : Theme.Accent);
+            else {
+                Theme.FillRound(e.Graphics, bounds, r, Theme.Border);
+                Theme.FillRound(e.Graphics, Rectangle.Inflate(bounds,-1,-1), r, pressed ? Theme.Paper : Color.White);
+            }
+            TextRenderer.DrawText(e.Graphics, Text, Font, bounds, ForeColor,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
+            if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(e.Graphics, Rectangle.Inflate(ClientRectangle, -3, -3));
+        }
+    }
+
+    sealed class QuietButton : Button {
+        const TextFormatFlags CenteredText = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter
+            | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+
+        public QuietButton(string text) {
+            Text = AccessibleName = text;
+            SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            FlatStyle = FlatStyle.Flat;
+            FlatAppearance.BorderSize = 0;
+            Font = new Font("Microsoft YaHei UI", 8.25f);
+            ForeColor = Theme.Muted;
+            BackColor = Theme.Paper;
+            Cursor = Cursors.Hand;
+        }
+
+        public override Size GetPreferredSize(Size proposedSize) {
+            Size size = TextRenderer.MeasureText(Text, Font);
+            int lineHeight = Math.Max(size.Height, Font.Height);
+            return new Size(size.Width, Math.Max(28 * DeviceDpi / 96, lineHeight + 10 * DeviceDpi / 96));
+        }
+
+        protected override void OnPaint(PaintEventArgs e) {
+            e.Graphics.Clear(BackColor);
+            TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, ForeColor, CenteredText);
+            if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(e.Graphics, Rectangle.Inflate(ClientRectangle, -3, -3));
+        }
+    }
+
+    sealed class PlusButton : Button {
+        public PlusButton() {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            BackColor = Theme.Paper;
+            Cursor = Cursors.Hand;
+            FlatStyle = FlatStyle.Flat;
+            FlatAppearance.BorderSize = 0;
+        }
+        protected override void OnPaint(PaintEventArgs e) {
+            e.Graphics.Clear(BackColor);
+            Theme.FillRound(e.Graphics, new Rectangle(0, 0, Width - 1, Height - 1),
+                7 * DeviceDpi / 96, Theme.Accent);
+            float x = (Width - 1) / 2f, y = (Height - 1) / 2f, n = 5.5f * DeviceDpi / 96;
+            using (var pen = new Pen(Color.White, 1.7f * DeviceDpi / 96)) {
+                pen.StartCap = pen.EndCap = LineCap.Round;
+                e.Graphics.DrawLine(pen, x - n, y, x + n, y);
+                e.Graphics.DrawLine(pen, x, y - n, x, y + n);
+            }
+            if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(e.Graphics, Rectangle.Inflate(ClientRectangle, -3, -3));
+        }
+    }
+
+    sealed class CampusToggle : CheckBox {
+        public CampusToggle() {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            Cursor = Cursors.Hand;
+            CheckedChanged += (sender, args) => Invalidate();
+        }
+        protected override void OnPaint(PaintEventArgs e) {
+            e.Graphics.Clear(BackColor);
+            int dpi = DeviceDpi;
+            int w = 42 * dpi / 96, h = 20 * dpi / 96, gap = 2 * dpi / 96;
+            var track = new Rectangle(Width - w, (Height - h) / 2, w, h);
+            Theme.FillRound(e.Graphics, track, h / 2, Checked ? Theme.Accent : Theme.Border);
+            int n = h - 2 * gap;
+            using (var b = new SolidBrush(Color.White))
+                e.Graphics.FillEllipse(b, Checked ? track.Right - n - gap : track.Left + gap, track.Top + gap, n, n);
+            TextRenderer.DrawText(e.Graphics, Text, Font,
+                new Rectangle(0, 0, track.Left - 4, Height), Theme.Ink,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
+            if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(e.Graphics, Rectangle.Inflate(ClientRectangle, -1, -2));
+        }
+    }
+
     sealed class CampusWindow : Form {
         readonly RoundPanel hero = new RoundPanel(16, Theme.Tint(Quality.Offline));
         readonly RoundPanel toggles = new RoundPanel(12, Color.White) { Outline = Theme.Border };
-        readonly Label title = Theme.Label("未连接", 18, true);
+        readonly Label title = Theme.Label("未连接", 16.5f, true);
         readonly Label detail = Theme.Label("", 9);
         readonly Label latency = Theme.Label("", 8);
         readonly Label issue = Theme.Label("", 9);
         readonly PictureBox art = new PictureBox { SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent };
         readonly Image[] pictures = { Theme.Art("offline"), Theme.Art("weak"), Theme.Art("good") };
         readonly PictureBox mark = new PictureBox { Image = Theme.Art("mark"), SizeMode = PictureBoxSizeMode.Zoom };
-        readonly Button primary = Theme.Action("打开 Wi-Fi", true);
-        readonly Button options = Theme.Action("⋯", false);
-        readonly CheckBox automatic = new CheckBox { Text = "自动连接" };
-        readonly CheckBox startup = new CheckBox { Text = "登录时启动" };
+        readonly PlusButton primary = new PlusButton();
+        readonly CampusToggle automatic = new CampusToggle { Text = "自动连接" };
+        readonly CampusToggle startup = new CampusToggle { Text = "登录时启动" };
+        readonly QuietButton uninstall = new QuietButton("卸载银杏连…");
+        readonly Panel latencyPill = new Panel { BackColor = Color.Transparent };
+        readonly ToolTip plusTip = new ToolTip();
         bool updating;
 
         public event Action<bool> AutomaticChanged;
         public event Action<bool> StartupChanged;
         public event Action Primary;
-        public event Action Edit;
+        public event Action UninstallRequested;
         public bool Exiting { get; set; }
-        public ContextMenuStrip ProfilesMenu { get; private set; }
 
         public CampusWindow() {
             Text = "银杏连";
@@ -118,38 +229,48 @@ namespace LightLink {
             ForeColor = Theme.Ink;
             AutoScaleDimensions = new SizeF(96, 96);
             AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(310, 292);
+            ClientSize = new Size(310, 328);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = true;
+            ShowIcon = false;
             Place(this, mark, 16, 15, 30, 30);
-            Place(this, Theme.Label("银杏连", 15, true), 52, 17, 77, 27);
-            Place(this, primary, 130, 16, 125, 28);
-            Place(this, options, 261, 15, 33, 30);
-            options.AccessibleName = "已保存的校园网";
-            Place(this, hero, 16, 57, 278, 128);
-            Place(hero, title, 14, 23, 166, 35);
+            var brand = Theme.Label("银杏连", 14.25f, true);
+            brand.TextAlign = ContentAlignment.MiddleLeft;
+            Place(this, brand, 52, 16, 120, 30);
+            Place(this, primary, 266, 17, 28, 28);
+            primary.AccessibleName = "添加校园网或修改登录信息";
+            plusTip.SetToolTip(primary, primary.AccessibleName);
+            Place(this, hero, 16, 59, 278, 128);
+            Place(hero, title, 12, 25, 166, 34);
             detail.ForeColor = Theme.Muted;
-            Place(hero, detail, 15, 59, 164, 32);
-            Place(hero, latency, 15, 94, 130, 20);
-            Place(hero, art, 183, 18, 84, 84);
+            Place(hero, detail, 12, 61, 164, 33);
+            Place(hero, latencyPill, 14, 80, 70, 20);
+            latencyPill.Paint += (sender, e) => Theme.FillRound(e.Graphics, new Rectangle(0, 0, latencyPill.Width - 1, latencyPill.Height - 1), latencyPill.Height / 2, Color.FromArgb(145, Color.White));
+            latency.TextAlign = ContentAlignment.MiddleCenter;
+            latency.Font = new Font("Consolas", 8.25f);
+            latency.Dock = DockStyle.Fill;
+            latencyPill.Controls.Add(latency);
+            var disc = new Panel { BackColor = Color.Transparent };
+            disc.Paint += (sender, e) => { e.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using (var b = new SolidBrush(Color.FromArgb(153, Color.White))) e.Graphics.FillEllipse(b, 0, 0, disc.Width - 1, disc.Height - 1); };
+            Place(hero, disc, 180, 23, 82, 82);
+            art.Dock = DockStyle.Fill;
+            disc.Controls.Add(art);
 
-            Place(this, toggles, 16, 198, 278, 78);
+            Place(this, toggles, 16, 200, 278, 78);
             var divider = new Panel { BackColor = Theme.Border };
             Place(toggles, divider, 12, 38, 254, 1);
             automatic.BackColor = startup.BackColor = Color.White;
-            Place(toggles, automatic, 12, 5, 244, 31);
-            Place(toggles, startup, 12, 41, 244, 31);
+            Place(toggles, automatic, 12, 0, 254, 38);
+            Place(toggles, startup, 12, 39, 254, 38);
             issue.ForeColor = Color.Maroon;
-            Place(this, issue, 17, 281, 276, 22);
+            Place(this, issue, 16, 284, 278, 0);
+            issue.Visible = false;
+            Place(this, uninstall, 16, 284, 278, 28);
+            uninstall.Click += (sender, args) => UninstallRequested?.Invoke();
 
-            ProfilesMenu = new ContextMenuStrip();
-            options.Click += (sender, args) => {
-                Edit?.Invoke();
-                ProfilesMenu.Show(options, new Point(options.Width, options.Height), ToolStripDropDownDirection.BelowLeft);
-            };
             primary.Click += (sender, args) => Primary?.Invoke();
             automatic.CheckedChanged += (sender, args) => { if (!updating) AutomaticChanged?.Invoke(automatic.Checked); };
             startup.CheckedChanged += (sender, args) => { if (!updating) StartupChanged?.Invoke(startup.Checked); };
@@ -171,13 +292,51 @@ namespace LightLink {
                 latency.Text = state.Latency.HasValue ? state.Latency + " ms" : "";
                 automatic.Checked = enabled;
                 startup.Checked = startsAtLogin;
-                primary.Text = configured ? "登录信息" : wifi.Connected ? "添加校园网" :
-                    wifi.Issue == WiFi.AccessRequired ? "允许识别 Wi-Fi" : "打开 Wi-Fi";
+                int d = DeviceDpi;
+                int ScaleY(int v) { return (v * d + 48) / 96; }
+                bool hasDetail = !string.IsNullOrWhiteSpace(detail.Text);
+                bool hasLatency = state.Latency.HasValue;
+                int oneLine = ScaleY(17);
+                var detailSize = hasDetail ? TextRenderer.MeasureText(detail.Text, detail.Font,
+                    new Size(detail.Width, ScaleY(34)), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix) : Size.Empty;
+                int detailHeight = hasDetail ? Math.Max(oneLine, Math.Min(ScaleY(34), detailSize.Height)) : 0;
+                int textHeight = ScaleY(32) + (hasDetail ? ScaleY(3) + detailHeight : 0)
+                    + (hasLatency ? ScaleY(3) + ScaleY(20) : 0);
+                title.Top = Math.Max(0, (hero.Height - textHeight) / 2);
+                detail.Top = title.Top + ScaleY(35);
+                detail.Height = detailHeight;
+                latencyPill.Top = title.Top + textHeight - ScaleY(20);
+                detail.Visible = hasDetail;
+                latencyPill.Visible = hasLatency;
+                if (hasLatency) latencyPill.Width = TextRenderer.MeasureText(latency.Text, latency.Font).Width + ScaleY(12);
                 issue.Text = problem ?? "";
-                int preferredHeight = string.IsNullOrEmpty(problem) ? 292 : 309;
-                int scaled = preferredHeight * DeviceDpi / 96;
-                if (ClientSize.Height != scaled) ClientSize = new Size(ClientSize.Width, scaled);
+                LayoutFooter();
             } finally { updating = false; }
+        }
+
+        void LayoutFooter() {
+            int Scale(int dip) { return (dip * DeviceDpi + 48) / 96; }
+            bool hasIssue = !string.IsNullOrWhiteSpace(issue.Text);
+            issue.Top = toggles.Bottom + Scale(6);
+            issue.Visible = hasIssue;
+            if (hasIssue) {
+                using (var graphics = issue.CreateGraphics()) {
+                    issue.Height = TextRenderer.MeasureText(graphics, issue.Text, issue.Font,
+                        new Size(issue.Width, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height
+                        + Scale(2);
+                }
+            } else {
+                issue.Height = 0;
+            }
+            uninstall.Top = issue.Bottom + (hasIssue ? Scale(4) : 0);
+            uninstall.Height = uninstall.GetPreferredSize(Size.Empty).Height;
+            int height = uninstall.Bottom + Scale(16);
+            if (ClientSize.Height != height) ClientSize = new Size(ClientSize.Width, height);
+        }
+
+        protected override void OnDpiChanged(DpiChangedEventArgs e) {
+            base.OnDpiChanged(e);
+            BeginInvoke((Action)LayoutFooter);
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e) {
@@ -189,7 +348,7 @@ namespace LightLink {
             if (disposing) {
                 foreach (var image in pictures) image.Dispose();
                 mark.Image.Dispose();
-                ProfilesMenu.Dispose();
+                plusTip.Dispose();
                 Icon?.Dispose();
             }
             base.Dispose(disposing);

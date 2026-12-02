@@ -3,7 +3,9 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Runtime.Serialization;
 
 namespace LightLink {
     enum PortalState {Unknown=-1,Login=0,Online=1}
@@ -30,21 +32,55 @@ namespace LightLink {
             var p=ip.GetAddressBytes();return p.Length==4&&(p[0]==10||p[0]==172&&p[1]>=16&&p[1]<=31||p[0]==192&&p[1]==168);
         }
         public static bool SameOrigin(Uri a,Uri b){return a.Scheme==b.Scheme&&a.Host.Equals(b.Host,StringComparison.OrdinalIgnoreCase)&&a.Port==b.Port;}
-        public static Dictionary<string,object> Object(string text){
-            text=text.Trim().TrimStart('\ufeff');
+        [DataContract]
+        sealed class StatusFields {
+            [DataMember(Name = "result")] public object Result { get; set; }
+        }
+
+        [DataContract]
+        sealed class RejectionFields {
+            [DataMember(Name = "msg")] public object Reason { get; set; }
+            [DataMember(Name = "msga")] public object Detail { get; set; }
+        }
+
+        static T ReadFields<T>(string text) where T : class {
+            text=text.Trim().TrimStart('\ufeff').Trim();
             if(!text.StartsWith("{")){
                 var m=Regex.Match(text,@"^(?:cg|dr1000)\s*\(\s*(\{.*\})\s*\)\s*;?$",RegexOptions.Singleline,TimeSpan.FromSeconds(1));
                 if(!m.Success)return null;text=m.Groups[1].Value;
             }
-            try{return Json.Read<Dictionary<string,object>>(text);}catch{return null;}
+            // A typed data contract ignores repeated metadata keys and rejects
+            // repeated fields that affect the authentication decision.
+            if (!IsSingleObject(text)) return null;
+            try { return Json.Read<T>(text); }
+            catch (SerializationException) { return null; }
+        }
+
+        static bool IsSingleObject(string text) {
+            // The framework reader stops at the first object. Require the
+            // matching closing brace to be the last character of the payload.
+            int depth = 0;
+            bool quoted = false;
+            for (int i = 0; i < text.Length; i++) {
+                char ch = text[i];
+                if (quoted && ch == '\\') { i++; continue; }
+                if (ch == '"') quoted = !quoted;
+                if (quoted) continue;
+                if (ch == '{') depth++;
+                if (ch == '}' && --depth == 0) return i == text.Length - 1;
+            }
+            return false;
         }
         public static PortalState CampusState(string text){
-            var obj=Object(text);object value;
-            if(obj!=null&&obj.TryGetValue("result",out value)){
-                if(value is bool)return PortalState.Unknown;
-                if(value is string){if((string)value=="0")return PortalState.Login;if((string)value=="1"||(string)value=="ok")return PortalState.Online;return PortalState.Unknown;}
-                if(value is int||value is long||value is decimal||value is double){double n=Convert.ToDouble(value);if(n==0)return PortalState.Login;if(n==1)return PortalState.Online;}
-                return PortalState.Unknown;
+            var value = ReadFields<StatusFields>(text)?.Result;
+            if (value is string name) {
+                if (name == "0") return PortalState.Login;
+                if (name == "1" || name == "ok") return PortalState.Online;
+            }
+            if (value is int || value is long || value is decimal || value is double) {
+                double number = Convert.ToDouble(value, CultureInfo.InvariantCulture);
+                if (number == 0) return PortalState.Login;
+                if (number == 1) return PortalState.Online;
             }
             return PortalState.Unknown;
         }
@@ -55,16 +91,17 @@ namespace LightLink {
             if(text.IndexOf("dr.com",StringComparison.OrdinalIgnoreCase)>=0&&text.Contains("DDDDD")&&text.Contains("upass"))return PortalState.Login;
             return PortalState.Unknown;
         }
-        public static int Reason(string text){
-            var o=Object(text);object v;if(o==null||!o.TryGetValue("msg",out v)||v is bool)return -1;
-            int n;return int.TryParse(Convert.ToString(v,System.Globalization.CultureInfo.InvariantCulture),out n)&&n>=0&&n<=999?n:-1;
-        }
         public static bool FormRejected(string text){
             return Matches(@"<!--\s*Dr\.COM(?:1\.0)?WebLoginID_2\.htm\s*-->",text).Count>0;
         }
         public static bool Rejected(string text){
-            if(State(text)!=PortalState.Login||!(Reason(text)==0||Reason(text)==1))return false;
-            var o=Object(text);object v;return o!=null&&(!o.TryGetValue("msga",out v)||v==null||v as string=="");
+            if (CampusState(text) != PortalState.Login) return false;
+            var fields = ReadFields<RejectionFields>(text);
+            if (fields == null ||
+                !int.TryParse(Convert.ToString(fields.Reason, CultureInfo.InvariantCulture), NumberStyles.Integer,
+                              CultureInfo.InvariantCulture, out int code) ||
+                (code != 0 && code != 1)) return false;
+            return fields.Detail == null || fields.Detail as string == "";
         }
         static string Label(string name){
             var n=name.ToLowerInvariant();if(new[]{"ddddd","username","user","account","userid"}.Contains(n))return "账号";

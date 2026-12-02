@@ -2,18 +2,25 @@ Unicode true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "WinVer.nsh"
+!include "FileFunc.nsh"
+!include "Win\COM.nsh"
 
 !define STARTUP "Software\Microsoft\Windows\CurrentVersion\Run"
 !define UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\LightLink"
-!define VERSION "1.0.2"
+!define VERSION "1.0.12"
+!ifdef NSIS_WIN32_MAKENSIS
+  !define OUTPUT_SEPARATOR "\"
+!else
+  !define OUTPUT_SEPARATOR "/"
+!endif
 
 Name "银杏连"
-OutFile "${OUT_DIR}/GinkgoLink-Windows-Setup.exe"
+OutFile "${OUT_DIR}${OUTPUT_SEPARATOR}GinkgoLink-Windows-${VERSION}-Setup.exe"
 InstallDir "$LOCALAPPDATA\Programs\LightLink"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 BrandingText "银杏连"
-VIProductVersion "1.0.2.0"
+VIProductVersion "${VERSION}.0"
 VIAddVersionKey /LANG=2052 "ProductName" "银杏连"
 VIAddVersionKey /LANG=2052 "FileVersion" "${VERSION}"
 VIAddVersionKey /LANG=2052 "FileDescription" "银杏连校园网安装程序"
@@ -25,6 +32,7 @@ VIAddVersionKey /LANG=2052 "LegalCopyright" "银杏连"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\LightLink.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "打开银杏连"
 !insertmacro MUI_PAGE_FINISH
+!define MUI_PAGE_CUSTOMFUNCTION_PRE un.SkipConfirmed
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "SimpChinese"
@@ -46,7 +54,7 @@ Section "银杏连"
   SetOutPath "$INSTDIR"
   SetOverwrite on
   ClearErrors
-  File /oname=LightLink.exe "${OUT_DIR}/GinkgoLink.exe"
+  File /oname=LightLink.exe "${OUT_DIR}${OUTPUT_SEPARATOR}GinkgoLink.exe"
   ${If} ${Errors}
     MessageBox MB_ICONEXCLAMATION "无法更新文件。请从托盘退出银杏连后重试。"
     Abort
@@ -68,23 +76,78 @@ Section "银杏连"
   CreateShortCut "$SMPROGRAMS\银杏连.lnk" "$INSTDIR\LightLink.exe"
   WriteRegStr HKCU "${UNINSTALL}" "DisplayName" "银杏连"
   WriteRegStr HKCU "${UNINSTALL}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${UNINSTALL}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL}" "DisplayIcon" "$INSTDIR\LightLink.exe"
   WriteRegStr HKCU "${UNINSTALL}" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
 SectionEnd
 
-Section "Uninstall"
+Function un.onInit
   SetShellVarContext current
-  ClearErrors
-  Delete "$INSTDIR\LightLink.exe"
-  ${If} ${Errors}
-    MessageBox MB_ICONEXCLAMATION "请从托盘退出银杏连后重试。"
+  ReadRegStr $0 HKCU "${UNINSTALL}" "UninstallString"
+  ${If} $0 != '$\"$INSTDIR\Uninstall.exe$\"'
+    MessageBox MB_ICONEXCLAMATION "此副本与已登记的安装位置不一致。" /SD IDOK
+    SetErrorLevel 1
     Abort
   ${EndIf}
+FunctionEnd
+
+Function un.SkipConfirmed
+  ${GetParameters} $0
+  ${If} $0 == "/FROMAPP"
+    SetAutoClose true
+    Abort
+  ${EndIf}
+FunctionEnd
+
+; Leave a same-named shortcut alone if its target was changed.
+Function un.CheckShortcut
+  StrCpy $4 0
+  IfFileExists "$SMPROGRAMS\银杏连.lnk" 0 done
+  !insertmacro ComHlpr_CreateInProcInstance ${CLSID_ShellLink} ${IID_IShellLink} r0 ""
+  ${If} $0 P<> 0
+    ${IUnknown::QueryInterface} $0 '("${IID_IPersistFile}",.r1)'
+    ${If} $1 P<> 0
+      ${IPersistFile::Load} $1 '("$SMPROGRAMS\银杏连.lnk",0).r2'
+      ${If} $2 = 0
+        ${IShellLink::GetPath} $0 '(.r3,${NSIS_MAX_STRLEN},0,4).r2'
+        ${If} $2 = 0
+        ${AndIf} $3 == "$INSTDIR\LightLink.exe"
+          StrCpy $4 1
+        ${EndIf}
+      ${EndIf}
+      ${IUnknown::Release} $1 ""
+    ${EndIf}
+    ${IUnknown::Release} $0 ""
+  ${EndIf}
+  done:
+FunctionEnd
+
+Section "Uninstall"
+  Call un.CheckShortcut
+  ; Settings can start the uninstaller while the tray application is running.
+  IfFileExists "$INSTDIR\LightLink.exe" 0 removed
+  ExecWait '"$INSTDIR\LightLink.exe" --exit-for-uninstall'
+  StrCpy $1 0
+  retry:
+    ClearErrors
+    Delete "$INSTDIR\LightLink.exe"
+    IfErrors 0 removed
+    IntOp $1 $1 + 1
+    IntCmp $1 40 locked
+    Sleep 125
+    Goto retry
+  locked:
+    MessageBox MB_ICONEXCLAMATION "无法移除正在使用的文件。请从托盘退出银杏连后重试。" /SD IDOK
+    SetErrorLevel 1
+    Abort
+  removed:
   ReadRegStr $0 HKCU "${STARTUP}" "LightLinkCampus"
   ${If} $0 == '$\"$INSTDIR\LightLink.exe$\" --background'
     DeleteRegValue HKCU "${STARTUP}" "LightLinkCampus"
   ${EndIf}
-  Delete "$SMPROGRAMS\银杏连.lnk"
+  ${If} $4 == 1
+    Delete "$SMPROGRAMS\银杏连.lnk"
+  ${EndIf}
   Delete "$INSTDIR\Uninstall.exe"
   DeleteRegKey HKCU "${UNINSTALL}"
   RMDir "$INSTDIR"

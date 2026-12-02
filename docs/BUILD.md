@@ -22,10 +22,14 @@ bash tests/check_mac.sh
 
 ## Windows
 
-当前 Windows 源码版本为 **1.0.2**。在 Windows 10 / 11 上，用装有 **.NET Framework 4.8 Developer Pack** 的 Visual Studio 或 MSBuild 构建。构建时保留同一仓库中的 `Shared/Art/`。
+Windows 源码版本为 **1.0.12**。需要 Windows 10 或 11 和 .NET Framework 4.8 或更高版本。构建需要带 .NET Framework 4.8 Developer Pack 的 Visual Studio 或 MSBuild。打包需要 NSIS 3.x。
 
 ```powershell
 msbuild Windows\LightLink.csproj -restore -p:Configuration=Release
+$out = (Resolve-Path Windows\bin\Release\net48).Path
+makensis /WX /INPUTCHARSET UTF8 "/DOUT_DIR=$out" Windows\Installer.nsi
 ```
 
-可选用 NSIS 打包安装器。也可以用 `Windows/build.py` 交叉构建，运行 `python3 Windows/build.py --help` 查看工具链及安装器参数。Windows 安装和真实校园门户仍需在目标环境中验收。
+安装器为 `GinkgoLink-Windows-1.0.12-Setup.exe`，按当前用户安装。升级前从通知区域退出银杏连，再运行新版安装器。也可以用 `Windows/build.py` 交叉构建，运行 `python3 Windows/build.py --help` 查看工具链和输出目录选项。
+
+Windows 认证夹具可通过 `python3 tests/check_windows.py <.NET 8 SDK 目录>` 运行。1.0.12 的离屏检查覆盖三种连接状态、两个开关、直接删除和底部卸载入口，核对了放大字号及长提示下的文字显示。使用模拟配置的隔离安装验证了 1.0.10 到 1.0.12 的升级、默认取消和确认卸载，以及配置与 DPAPI 凭据的保留。真实校园网重新认证仍需在目标环境验收。

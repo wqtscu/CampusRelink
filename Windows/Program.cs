@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Net.NetworkInformation;
 using System.Threading;
@@ -10,13 +10,18 @@ namespace LightLink {
     static class Program {
         [STAThread]
         static void Main(string[] args) {
+            if (args.Length == 1 && args[0] == "--exit-for-uninstall") {
+                Uninstall.RequestExit();
+                return;
+            }
             using (var singleton = new Mutex(true, @"Local\LightLinkCampus-1", out bool first))
             using (var reopen = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\LightLinkCampus-show")) {
                 if (!first) { reopen.Set(); return; }
                 try {
                     Application.EnableVisualStyles();
                     Application.SetCompatibleTextRenderingDefault(false);
-                    using (var app = new CampusApp(args.Contains("--background"), reopen)) Application.Run(app);
+                    using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, Uninstall.ExitSignalName))
+                    using (var app = new CampusApp(args.Contains("--background"), reopen, quit)) Application.Run(app);
                 } finally { singleton.ReleaseMutex(); }
             }
         }
@@ -29,7 +34,7 @@ namespace LightLink {
         readonly ContextMenuStrip trayMenu = new ContextMenuStrip();
         readonly ToolStripItem trayStatus;
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
-        readonly RegisteredWaitHandle reopen;
+        readonly RegisteredWaitHandle reopen, uninstallExit;
         readonly AppData data = Storage.Load();
         WiFiSnapshot wifi = new WiFiSnapshot();
         CampusStatus state = new CampusStatus("等待校园 Wi-Fi");
@@ -42,11 +47,11 @@ namespace LightLink {
 
         SavedNetwork Active { get { return wifi.Connected ? data.Networks.FirstOrDefault(x => x.Enabled && x.SsidKey == wifi.Key) : null; } }
 
-        public CampusApp(bool background, EventWaitHandle signal) {
+        public CampusApp(bool background, EventWaitHandle signal, EventWaitHandle quit) {
             // Create the UI thread and handle even on a tray-only launch.
             if (window.Handle == IntPtr.Zero) throw new InvalidOperationException();
             window.Primary += Primary;
-            window.Edit += BuildProfileMenu;
+            window.UninstallRequested += UninstallFromHome;
             window.AutomaticChanged += SetEnabled;
             window.StartupChanged += SetStartup;
             window.FormClosed += (sender, args) => ExitThread();
@@ -65,6 +70,8 @@ namespace LightLink {
             SystemEvents.PowerModeChanged += PowerChanged;
             reopen = ThreadPool.RegisterWaitForSingleObject(signal, (unused, timedOut) => OnUI(ShowWindow),
                                                            null, Timeout.Infinite, false);
+            uninstallExit = ThreadPool.RegisterWaitForSingleObject(quit, (unused, timedOut) => OnUI(ExitThread),
+                                                                 null, Timeout.Infinite, true);
             Restart();
             if (!background) ShowWindow();
         }
@@ -75,8 +82,18 @@ namespace LightLink {
             catch (InvalidOperationException) {}
         }
 
-        void NetworkChanged(object sender, EventArgs args) { OnUI(Restart); }
-        void AvailabilityChanged(object sender, NetworkAvailabilityEventArgs args) { OnUI(Restart); }
+        void NetworkChanged(object sender, EventArgs args) { OnUI(RefreshNetwork); }
+        void AvailabilityChanged(object sender, NetworkAvailabilityEventArgs args) { OnUI(RefreshNetwork); }
+
+        void RefreshNetwork() {
+            if (exiting) return;
+            if (!wifi.Same(WiFi.Read())) { Restart(); return; }
+            // A VPN adapter can change without the campus Wi-Fi changing.
+            if (transaction.IsCompleted) {
+                nextMeasure = DateTime.MinValue;
+                Enqueue(300);
+            }
+        }
 
         void PowerChanged(object sender, PowerModeChangedEventArgs args) {
             if (args.Mode == PowerModes.StatusChange) return;
@@ -170,6 +187,7 @@ namespace LightLink {
                     result = await engine.Check(profile, state, measure, () => Storage.Save(data), cycle.Token);
                 } catch (OperationCanceledException) when (cycle.IsCancellationRequested) { return; }
                 catch (SafeError e) { result = new CampusStatus(e.Message); }
+                catch (TimeoutException e) { result = new CampusStatus(e.Message); }
                 catch { result = new CampusStatus("暂时无法检查校园网"); }
                 finally { work = null; }
                 if (cycle.IsCancellationRequested || exiting || editing || suspended) return;
@@ -188,28 +206,22 @@ namespace LightLink {
             }
         }
 
+        void UninstallFromHome() {
+            try {
+                if (!Uninstall.Confirm(window)) return;
+                Uninstall.StartRegistered(Application.ExecutablePath);
+            } catch (SafeError e) { issue = e.Message; Render(); return; }
+            catch { issue = "无法启动卸载程序，请从 Windows 设置中卸载银杏连。"; Render(); return; }
+            ExitThread();
+        }
+
         void Primary() {
             wifi = WiFi.Read();
-            var profile = Active;
-            if (profile != null) Edit(profile);
-            else if (wifi.Connected) Edit(null);
-            else Theme.Settings(wifi.Issue == WiFi.AccessRequired ? "privacy-location" : "network-wifi");
+            var snapshot = wifi;
+            Edit(snapshot, Active);
         }
 
-        void BuildProfileMenu() {
-            var items = window.ProfilesMenu.Items.Cast<ToolStripItem>().ToArray();
-            window.ProfilesMenu.Items.Clear();
-            foreach (var item in items) item.Dispose();
-            foreach (var profile in data.Networks) window.ProfilesMenu.Items.Add(profile.Name.Replace("&", "&&"), null, (sender, args) => Edit(profile));
-            if (data.Networks.Count > 0) window.ProfilesMenu.Items.Add(new ToolStripSeparator());
-            window.ProfilesMenu.Items.Add("添加校园网", null, (sender, args) => {
-                wifi = WiFi.Read();
-                if (!wifi.Connected) Theme.Settings(wifi.Issue == WiFi.AccessRequired ? "privacy-location" : "network-wifi");
-                else Edit(Active);
-            });
-        }
-
-        async void Edit(SavedNetwork existing) {
+        async void Edit(WiFiSnapshot snapshot, SavedNetwork existing) {
             if (editing || exiting) return;
             editing = true;
             timer.Stop();
@@ -217,8 +229,9 @@ namespace LightLink {
             try {
                 await transaction;
                 if (exiting) return;
-                using (var editor = new ProfileEditor(wifi, existing)) {
+                using (var editor = new ProfileEditor(snapshot, existing, data.Networks)) {
                     if (editor.ShowDialog(window) != DialogResult.OK) return;
+                    existing = editor.SelectedProfile;
                     var previous = data.Networks.ToList();
                     bool enabled = data.Enabled;
                     if (existing != null) data.Networks.Remove(existing);
@@ -248,6 +261,7 @@ namespace LightLink {
             NetworkChange.NetworkAvailabilityChanged -= AvailabilityChanged;
             SystemEvents.PowerModeChanged -= PowerChanged;
             reopen.Unregister(null);
+            uninstallExit.Unregister(null);
             tray.Visible = false;
             window.Exiting = true;
             if (!window.IsDisposed) window.Close();

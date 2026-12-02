@@ -81,6 +81,7 @@ namespace LightLink {
                         return parsed;
                     }
                 } catch (SafeError e) { issue = e.Message; }
+                catch (TimeoutException e) { issue = e.Message; }
                 catch (OperationCanceledException) { throw; }
                 catch {}
             }
@@ -141,14 +142,16 @@ namespace LightLink {
                 persist();
                 return new CampusStatus("账号或密码需更新");
             }
+            bool verified = !campus && submission.Code == 200 && Portal.State(submission.Text) == PortalState.Online;
             foreach (int delay in new[] {250, 500, 900}) {
+                if (verified) break;
                 await Task.Delay(delay, token);
-                bool verified = campus ? await ReadCampusState(token) == PortalState.Online : await InternetAvailable(token);
-                if (verified) {
-                    profile.RetryAfterUtc = 0;
-                    persist();
-                    return await Online(null, true, token);
-                }
+                verified = campus ? await ReadCampusState(token) == PortalState.Online : await InternetAvailable(token);
+            }
+            if (verified) {
+                profile.RetryAfterUtc = 0;
+                persist();
+                return await Online(null, true, token);
             }
             return new CampusStatus("等待校园网确认");
         }
@@ -161,6 +164,7 @@ namespace LightLink {
         async Task<bool> InternetAvailable(CancellationToken token) {
             try {
                 var reply = await Get(Probe, token);
+                token.ThrowIfCancellationRequested();
                 return reply.Code == 200 && reply.Text.IndexOf("<body>success</body>", StringComparison.OrdinalIgnoreCase) >= 0;
             } catch (OperationCanceledException) { throw; }
             catch { return false; }
