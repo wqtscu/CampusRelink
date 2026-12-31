@@ -1,12 +1,12 @@
-# 银杏连安装与使用指南
+# 校园续连安装与使用指南
 
-[回到首页](../README.md) · [下载 1.0.12 预发布版](https://github.com/wqtscu/GinkgoLink/releases/tag/v1.0.12-desktop) · [从源码构建](BUILD.md)
+[回到首页](../README.md) · [下载 1.0.13 预发布版](https://github.com/wqtscu/CampusRelink/releases/tag/v1.0.13) · [从源码构建](BUILD.md)
 
-本指南以**金属所新大厦的校园 Wi-Fi** 为例。银杏连主要用于这栋楼的校园网网页认证。其他楼宇或学校的登录页可能不同，能否自动登录取决于具体的认证方式。
+本指南以**金属所新大厦的校园 Wi-Fi** 为例。校园续连主要用于这栋楼的校园网网页认证。其他楼宇或学校的登录页可能不同，能否自动登录取决于具体的认证方式。
 
 ## 安装前检查
 
-在发行页的 **Assets** 中选一个适合自己系统的安装包，再下载 [SHA256SUMS.txt](https://github.com/wqtscu/GinkgoLink/releases/download/v1.0.12-desktop/SHA256SUMS.txt)。标着 **Source code** 的压缩包供开发者构建使用。
+在发行页的 **Assets** 中选一个适合自己系统的安装包，再下载 [SHA256SUMS.txt](https://github.com/wqtscu/CampusRelink/releases/download/v1.0.13/SHA256SUMS.txt)。标着 **Source code** 的压缩包供开发者构建使用。
 
 如果文件保存在默认的「下载」文件夹，可以运行下面对应的命令。也可以在下载文件夹中打开终端，直接运行第二行。
 
@@ -14,35 +14,40 @@
 
 ```sh
 cd ~/Downloads
-shasum -a 256 GinkgoLink-macOS-1.0.12.dmg
+shasum -a 256 CampusRelink-macOS-1.0.13.dmg
 ```
 
 **Windows · PowerShell**
 
 ```powershell
 Set-Location "$HOME\Downloads"
-Get-FileHash -Algorithm SHA256 .\GinkgoLink-Windows-1.0.12-Setup.exe | Select-Object -ExpandProperty Hash
+Get-FileHash -Algorithm SHA256 .\CampusRelink-Windows-1.0.13-Setup.exe | Select-Object -ExpandProperty Hash
 ```
 
 把结果与校验文件中**同名文件**旁的 64 位值逐字比对，大小写无关。若不一致，停止安装并重新下载。校验一致只说明文件与发布的副本相符，无法替代开发者签名或系统安全检查。
 
 ## 在 Mac 上安装
 
-1. 确认系统为 macOS 13 或更高版本。Apple Silicon 和 Intel 使用[同一份 DMG](https://github.com/wqtscu/GinkgoLink/releases/download/v1.0.12-desktop/GinkgoLink-macOS-1.0.12.dmg)。
-2. 如已安装旧版，先在菜单栏选「退出银杏连」。打开 DMG，把图标拖到「应用程序」，完成后推出磁盘映像。
-3. 从「应用程序」打开银杏连。这个预发布包使用 Apple Development 签名，尚未通过 Apple 公证，Gatekeeper 可能拦截。
-4. 如果系统提示无法验证开发者，先阅读 [Apple 的安全说明](https://support.apple.com/zh-cn/102445)。只有确认来源可信并了解风险时，才考虑在「系统设置」→「隐私与安全性」中使用针对本应用的打开选项。若提示恶意软件或文件损坏，请停止安装。无需关闭系统安全防护。
+1. 确认系统为 macOS 13 或更高版本。Apple Silicon 和 Intel 使用[同一份 DMG](https://github.com/wqtscu/CampusRelink/releases/download/v1.0.13/CampusRelink-macOS-1.0.13.dmg)。
+2. 如果装有 1.0.12 或更早版本，先从菜单栏退出旧版。新版改了应用名，访达不会自动覆盖旧包。可将旧应用包移出「应用程序」留作备份，不要同时运行两版。
+3. 打开 DMG，把「校园续连」拖到「应用程序」，完成后推出磁盘映像。
+4. 从「应用程序」打开校园续连。这个预发布包使用 Apple Development 签名，尚未通过 Apple 公证，Gatekeeper 可能拦截。
+5. 如果系统提示无法验证开发者，先阅读 [Apple 的安全说明](https://support.apple.com/zh-cn/102445)。只有确认来源可信并了解风险时，才考虑在「系统设置」→「隐私与安全性」中使用针对本应用的打开选项。若提示恶意软件或文件损坏，请停止安装。无需关闭系统安全防护。
 
 ## 在 Windows 上安装
 
 1. 需要 Windows 10 或 11。安装器若提示缺少 .NET Framework，请从 [Microsoft 下载 4.8 运行时](https://dotnet.microsoft.com/zh-cn/download/dotnet-framework/net48)并按提示安装。
-2. 若已有旧版，在任务栏通知区域右键银杏图标，选「退出银杏连」。运行 [Windows 安装程序](https://github.com/wqtscu/GinkgoLink/releases/download/v1.0.12-desktop/GinkgoLink-Windows-1.0.12-Setup.exe)。安装器仅为当前用户安装，无需管理员权限。
-3. 安装程序没有 Authenticode 签名，系统可能提示发布者未知。若无法确认来源、系统报风险或单位策略阻止安装，请停止操作。完成安装后，在开始菜单搜索「银杏连」。
+2. 若已有旧版，在任务栏通知区域右键旧版应用图标并退出。运行 [Windows 安装程序](https://github.com/wqtscu/CampusRelink/releases/download/v1.0.13/CampusRelink-Windows-1.0.13-Setup.exe)。安装器仅为当前用户安装，无需管理员权限。
+3. 安装程序没有 Authenticode 签名，系统可能提示发布者未知。若无法确认来源、系统报风险或单位策略阻止安装，请停止操作。完成安装后，在开始菜单搜索「校园续连」。
+
+## 从旧版升级
+
+新版继续使用原有的本机校园网配置和凭据存储。Mac 用户请在首次打开后确认登录项指向新应用。Windows 安装版沿用原安装目录，安装器只会移除指向该目录中旧程序的旧版快捷方式。两端都请先检查「自动连接」和「登录时启动」，无需为了测试主动注销校园网。
 
 ## 首次连接与后台运行
 
 1. 在系统 Wi-Fi 菜单中加入金属所新大厦的校园 Wi-Fi。连接无线网络所需的密码只在系统中填写。
-2. 点银杏连首页右上角的「＋」。核对当前 Wi-Fi 名称，保持「登录地址」为空，点「识别登录页」。
+2. 点校园续连首页右上角的「＋」。核对当前 Wi-Fi 名称，保持「登录地址」为空，点「识别登录页」。
 3. 核对识别出的站点，确认它是所里公布的校园网认证站点。若显示 HTTP，连接没有 HTTPS 的传输保护。优先使用所里提供的 HTTPS 入口，无法确认时先询问网络管理员。
 4. 填写平时在浏览器登录校园网的账号和密码。若出现运营商或服务选项，请一并选好。点「保存并连接」，回到首页后用浏览器打开常用网页验证。
 5. 保存会开启「自动连接」。首次添加时应用还会尝试开启「登录时启动」。如果 Mac 显示「批准登录项」，可点它前往系统设置。希望手动启动时，只需关掉「登录时启动」。
@@ -53,13 +58,13 @@ Get-FileHash -Algorithm SHA256 .\GinkgoLink-Windows-1.0.12-Setup.exe | Select-Ob
 | 关闭「自动连接」 | 暂停后台认证，保留配置。之后可以随时重新开启。 |
 | 关闭「登录时启动」 | 下次登录系统时需手动打开应用，当前进程仍然运行。 |
 | 切到其他 Wi-Fi | 陌生网络不会触发后台登录。要添加另一处校园网，先在系统中加入它，再点「＋」。 |
-| 选择「退出银杏连」 | 应用停止运行。要恢复检查，请重新打开应用并确认「自动连接」已开启。 |
+| 选择「退出校园续连」 | 应用停止运行。要恢复检查，请重新打开应用并确认「自动连接」已开启。 |
 
 ## 常见问题
 
 **看不到 Wi-Fi 名称**
 
-点「＋」→「允许识别 Wi-Fi」。Mac 检查「系统设置」→「隐私与安全性」→「定位服务」，若系统请求本地网络访问，也请核对相应权限。Windows 按提示进入[位置设置](https://support.microsoft.com/zh-cn/windows/privacy/windows-location-service-and-privacy)，检查位置服务及桌面应用的访问权限。回到银杏连重新打开「＋」。
+点「＋」→「允许识别 Wi-Fi」。Mac 检查「系统设置」→「隐私与安全性」→「定位服务」，若系统请求本地网络访问，也请核对相应权限。Windows 按提示进入[位置设置](https://support.microsoft.com/zh-cn/windows/privacy/windows-location-service-and-privacy)，检查位置服务及桌面应用的访问权限。回到校园续连重新打开「＋」。
 
 **识别不到登录页**
 
@@ -67,7 +72,7 @@ Get-FileHash -Algorithm SHA256 .\GinkgoLink-Windows-1.0.12-Setup.exe | Select-Ob
 
 **改过密码、无法保存或登录被拒绝**
 
-点「＋」并确认选中正确的校园网。检查所有必填项和下拉选项。若填写期间切换了网络，请回到目标 Wi-Fi 重新识别。确认浏览器可以登录后，更新银杏连中的账号和密码，点「保存并连接」。如果仍被拒绝，先关闭自动连接，联系网络管理员核对账号状态。
+点「＋」并确认选中正确的校园网。检查所有必填项和下拉选项。若填写期间切换了网络，请回到目标 Wi-Fi 重新识别。确认浏览器可以登录后，更新校园续连中的账号和密码，点「保存并连接」。如果仍被拒绝，先关闭自动连接，联系网络管理员核对账号状态。
 
 **显示「质量较差」或外网不可达**
 
@@ -75,11 +80,11 @@ Get-FileHash -Algorithm SHA256 .\GinkgoLink-Windows-1.0.12-Setup.exe | Select-Ob
 
 **怎么反馈问题？**
 
-在 [Issues](https://github.com/wqtscu/GinkgoLink/issues) 中提供系统版本、应用版本、操作步骤和简短的状态提示。这里是公开页面，请勿上传账号、密码、Wi-Fi 名称、原始登录网址、认证页面、网络抓包或未经遮挡的截图。
+在 [Issues](https://github.com/wqtscu/CampusRelink/issues) 中提供系统版本、应用版本、操作步骤和简短的状态提示。这里是公开页面，请勿上传账号、密码、Wi-Fi 名称、原始登录网址、认证页面、网络抓包或未经遮挡的截图。
 
 ## 隐私与卸载
 
 - 后台认证只用于匹配的已保存校园 Wi-Fi。认证请求发送给校园门户。macOS 使用系统钥匙串，Windows 使用当前用户的 DPAPI 保护保存的凭据。
 - 外网质量检测会向百度、腾讯等站点发送独立 HTTPS 请求，Mac 还可能使用 Apple 检测页补测。这些探测不携带校园网登录凭据。
-- 要清除银杏连中保存的登录信息，先点「＋」，逐个选中校园网，确认名称后点「删除」。**删除立即生效**，不会删除系统的 Wi-Fi 配置。
-- 卸载默认保留配置和登录信息。首页点「卸载银杏连…」，Mac 选「移到废纸篓」，Windows 选「卸载」。Windows 也可先退出应用，再从系统设置的应用列表卸载。卸载会取消登录时启动。
+- 要清除校园续连中保存的登录信息，先点「＋」，逐个选中校园网，确认名称后点「删除」。**删除立即生效**，不会删除系统的 Wi-Fi 配置。
+- 卸载默认保留配置和登录信息。首页点「卸载校园续连…」，Mac 选「移到废纸篓」，Windows 选「卸载」。Windows 也可先退出应用，再从系统设置的应用列表卸载。卸载会取消登录时启动。

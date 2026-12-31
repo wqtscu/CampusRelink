@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>GinkgoLink</AssemblyName>
+    <AssemblyName>CampusRelink</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>../Shared/Art/LightLink.ico</ApplicationIcon>
     <UseWindowsForms>true</UseWindowsForms>

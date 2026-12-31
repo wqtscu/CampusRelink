@@ -88,10 +88,10 @@ namespace LightLink {
                 Marshal.StructureToPtr(buttons, memory, false);
                 var config = new DialogConfig {
                     Size = (uint)Marshal.SizeOf(typeof(DialogConfig)), Parent = owner.Handle,
-                    Flags = AllowDialogCancellation | PositionRelativeToWindow, Title = "银杏连",
+                    Flags = AllowDialogCancellation | PositionRelativeToWindow, Title = "校园续连",
                     MainIcon = new IntPtr(0xffff), // TD_WARNING_ICON
-                    Instruction = "卸载银杏连？",
-                    Content = "将取消登录时启动，退出银杏连并移除应用及其快捷方式。校园网配置和登录信息会保留。",
+                    Instruction = "卸载校园续连？",
+                    Content = "将取消登录时启动，退出校园续连并移除应用及其快捷方式。校园网配置和登录信息会保留。",
                     ButtonCount = 2, Buttons = memory, DefaultButton = CancelId
                 };
                 TaskDialogIndirect(ref config, out int clicked, IntPtr.Zero, IntPtr.Zero);

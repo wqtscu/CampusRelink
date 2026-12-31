@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <title>连接良好</title>
+  <defs>
+    <linearGradient id="signal" x1="50%" y1="0" x2="50%" y2="100%">
+      <stop stop-color="#328cff"/>
+      <stop offset="1" stop-color="#204ed0"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#signal)" stroke-width="9" stroke-linecap="round" fill="none">
+    <path d="M11 35Q48 3 85 35M23 48Q48 26 73 48M35 61Q48 49 61 61"/>
+  </g>
+  <circle cx="48" cy="73" r="6" fill="#204ed0"/>
+  <circle cx="75" cy="68" r="16" fill="#009a79" stroke="#f4f8ff" stroke-width="4"/>
+  <path d="m68.5 68 4.5 4.5 8.5-9" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

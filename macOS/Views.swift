@@ -1,64 +1,86 @@
 import AppKit
 import SwiftUI
 
-private typealias ViewState<Value> = SwiftUI.State<Value>
+typealias ViewState<Value> = SwiftUI.State<Value>
 
-private let accent = Color(red: 0.07, green: 0.36, blue: 0.25)
-private let ink = Color(red: 0.08, green: 0.17, blue: 0.13)
-private let paper = Color(red: 0.969, green: 0.977, blue: 0.965)
-private let cardBorder = Color(red: 0.87, green: 0.91, blue: 0.87)
+private extension Color {
+    init(rgb: UInt32) {
+        self.init(red: Double(rgb >> 16) / 255, green: Double((rgb >> 8) & 255) / 255, blue: Double(rgb & 255) / 255)
+    }
+}
+
+private let panelWidth: CGFloat = 336
+private let accent = Color(rgb: 0x245FDB)
+private let ink = Color(rgb: 0x152540)
+private let muted = Color(rgb: 0x566883)
+private let paper = Color(rgb: 0xF4F7FC)
+private let cardBorder = Color(rgb: 0xDCE5F1)
+private let ice = Color(rgb: 0xE9F1FF)
+private let danger = Color(rgb: 0xAD3935)
 
 private struct CampusActionStyle: ButtonStyle {
+    var primary = true
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
         configuration.label
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 24)
-            .background(accent.opacity(isEnabled ? 1 : 0.45), in: RoundedRectangle(cornerRadius: 6))
-            .opacity(configuration.isPressed ? 0.82 : 1)
+            .font(.system(size: 13, weight: primary ? .semibold : .medium))
+            .foregroundStyle(primary ? .white : ink)
+            .padding(.horizontal, 15)
+            .frame(minHeight: 32)
+            .background(primary ? accent : .white, in: shape)
+            .overlay(shape.strokeBorder(primary ? .clear : cardBorder))
+            .opacity(!isEnabled ? 0.5 : configuration.isPressed ? 0.78 : 1)
+    }
+}
+
+private struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.76 : 1)
     }
 }
 
 private struct CampusSwitchStyle: ToggleStyle {
+    let symbol: String
+
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
-            HStack {
+            HStack(spacing: 11) {
+                Image(systemName: symbol)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(accent)
+                    .frame(width: 28, height: 28)
+                    .background(ice, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityHidden(true)
                 configuration.label
                 Spacer()
                 Capsule()
-                    .fill(configuration.isOn ? accent : cardBorder)
-                    .frame(width: 42, height: 20)
+                    .fill(configuration.isOn ? accent : Color(rgb: 0x9AA8BD))
+                    .frame(width: 38, height: 22)
                     .overlay(alignment: configuration.isOn ? .trailing : .leading) {
-                        Circle().fill(.white).frame(width: 16, height: 16).padding(2)
+                        Circle().fill(.white).frame(width: 18, height: 18)
+                            .shadow(color: .black.opacity(0.14), radius: 1, y: 1).padding(2)
                     }
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, 12)
-            .frame(height: 39)
+            .padding(.horizontal, 15)
+            .frame(height: 51)
             .contentShape(Rectangle())
         }
-        .buttonStyle(SwitchPressStyle())
+        .buttonStyle(PressStyle())
         .accessibilityRepresentation {
             Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch)
         }
     }
-
-    private struct SwitchPressStyle: ButtonStyle {
-        func makeBody(configuration: Configuration) -> some View {
-            configuration.label.opacity(configuration.isPressed ? 0.82 : 1)
-        }
-    }
 }
 
-extension Quality {
-    var tint: Color {
+private extension Quality {
+    var colors: [Color] {
         switch self {
-        case .offline: return Color(red: 0.91, green: 0.93, blue: 0.91)
-        case .weak: return Color(red: 0.99, green: 0.94, blue: 0.82)
-        case .good: return Color(red: 0.89, green: 0.96, blue: 0.87)
+        case .offline: return [Color(rgb: 0x3B4C5D), Color(rgb: 0x758A95)]
+        case .weak: return [Color(rgb: 0x80400C), Color(rgb: 0xD38A21)]
+        case .good: return [Color(rgb: 0x143BA4), Color(rgb: 0x278CF4)]
         }
     }
 }
@@ -69,7 +91,7 @@ private struct Art: View {
     var body: some View {
         Group {
             if let image { Image(nsImage: image).resizable() }
-            else { Image(systemName: "leaf").resizable().padding(10) }
+            else { Image(systemName: "wifi").resizable().padding(10) }
         }
         .aspectRatio(contentMode: .fit)
         .frame(width: size, height: size)
@@ -77,10 +99,81 @@ private struct Art: View {
     }
 }
 
+private struct StatusCard: View {
+    let state: CampusStatus
+    let network: String?
+    let image: NSImage?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            LinearGradient(colors: state.quality.colors, startPoint: .leading, endPoint: .trailing)
+            // Keep the signal rings behind the illustration, clear of the status text.
+            ZStack {
+                ZStack {
+                    Circle().stroke(.white.opacity(0.12), lineWidth: 1).frame(width: 174, height: 174)
+                    Circle().stroke(.white.opacity(0.21), lineWidth: 1).frame(width: 134, height: 134)
+                }
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0.15),
+                                              .init(color: .white, location: 0.41)],
+                                     startPoint: .leading, endPoint: .trailing))
+                Circle().fill(.white.opacity(0.12)).frame(width: 108, height: 108)
+                Circle().fill(.white.opacity(0.94)).frame(width: 88, height: 88)
+                Art(image: image, size: 70).id(state.quality)
+                    .transition(.opacity.combined(with: .scale(scale: 0.91)))
+            }
+            .frame(width: 136, height: 148)
+            VStack(alignment: .leading, spacing: 7) {
+                Text(state.title)
+                    .font(.system(size: 26, weight: .bold))
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                let detail = state.detail.isEmpty ? network : state.detail
+                if let detail, !detail.isEmpty {
+                    HStack(spacing: 5) {
+                        if state.detail.isEmpty {
+                            Image(systemName: "wifi").font(.system(size: 12, weight: .semibold))
+                                .accessibilityHidden(true)
+                        }
+                        Text(detail).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white.opacity(0.97))
+                }
+                if let latency = state.latency {
+                    HStack(spacing: 5) {
+                        Image(systemName: "waveform.path.ecg").accessibilityHidden(true)
+                        Text("\(latency) ms").monospacedDigit()
+                    }
+                    .font(.system(size: 12, weight: .semibold))
+                    .padding(.horizontal, 10).frame(height: 24)
+                    .background(.black.opacity(0.17), in: Capsule())
+                    .padding(.top, 5)
+                }
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 20).padding(.trailing, 124)
+        }
+        .frame(height: 148)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.24), value: state.quality)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct IssueMessage: View {
+    let text: String
+
+    var body: some View {
+        Label(text, systemImage: "exclamationmark.circle")
+            .font(.system(size: 12)).foregroundStyle(danger)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 struct HomeView: View {
     @ObservedObject var model: CampusModel
     let onUninstall: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewState private var editing = false
     private let artwork = ["mark", "offline", "weak", "good"].reduce(into: [String: NSImage]()) { images, name in
         if let url = Bundle.main.url(forResource: name, withExtension: "png") {
@@ -89,79 +182,59 @@ struct HomeView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack(spacing: 8) {
-                Art(image: artwork["mark"], size: 30)
-                Text("银杏连").font(.system(size: 19, weight: .semibold))
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                Art(image: artwork["mark"], size: 32)
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    Text("校园续连").font(.system(size: 19, weight: .semibold))
+                    Text("CampusRelink").font(.system(size: 12, weight: .medium)).foregroundStyle(muted)
+                }
                 Spacer()
                 Button {
                     model.setEditing(true)
                     editing = true
                 } label: {
                     Image(systemName: "plus")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(.white)
-                        .frame(width: 28, height: 28)
-                        .background(accent, in: RoundedRectangle(cornerRadius: 7))
+                        .frame(width: 32, height: 32)
+                        .background(accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressStyle())
                 .help("添加校园网或修改登录信息")
                 .accessibilityLabel("添加校园网或修改登录信息")
             }
+            .frame(height: 38)
 
             let state = model.display
-            HStack(spacing: 4) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(state.title).font(.system(size: 24, weight: .semibold))
-                    let detail = state.detail.isEmpty ? model.wifi.name : state.detail
-                    if let detail, !detail.isEmpty {
-                        Text(detail).font(.system(size: 12)).foregroundStyle(ink.opacity(0.72)).lineLimit(2)
-                    }
-                    if let latency = state.latency {
-                        Text("\(latency) ms").font(.system(size: 11, weight: .medium, design: .monospaced))
-                            .padding(.horizontal, 8).padding(.vertical, 3)
-                            .background(.white.opacity(0.55), in: Capsule())
-                    }
-                }
-                Spacer(minLength: 2)
-                ZStack {
-                    Circle().fill(.white.opacity(0.6)).frame(width: 82, height: 82)
-                    Art(image: artwork[state.quality.rawValue], size: 82).id(state.quality)
-                        .transition(.opacity.combined(with: .scale(scale: 0.91)))
-                }
-                .frame(width: 86)
-            }
-            .padding(14)
-            .frame(height: 128)
-            .background(state.quality.tint, in: RoundedRectangle(cornerRadius: 16))
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.24), value: state.quality)
-            .accessibilityElement(children: .combine)
+            StatusCard(state: state, network: model.wifi.name, image: artwork[state.quality.rawValue])
 
+            let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
             VStack(spacing: 0) {
-                switchRow("自动连接", isOn: Binding(get: { model.enabled }, set: model.setEnabled))
-                Divider().padding(.horizontal, 12)
-                switchRow("登录时启动", isOn: Binding(get: { model.startStatus == .enabled }, set: model.setStartup))
+                Toggle("自动连接", isOn: Binding(get: { model.enabled }, set: model.setEnabled))
+                    .toggleStyle(CampusSwitchStyle(symbol: "arrow.triangle.2.circlepath"))
+                Rectangle().fill(cardBorder).frame(height: 1).padding(.leading, 54).padding(.trailing, 15)
+                Toggle("登录时启动", isOn: Binding(get: { model.startStatus == .enabled }, set: model.setStartup))
+                    .toggleStyle(CampusSwitchStyle(symbol: "power"))
             }
-            .font(.system(size: 13, weight: .medium))
-            .background(.white, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(cardBorder))
+            .font(.system(size: 14, weight: .medium))
+            .background(shape.fill(.white).shadow(color: ink.opacity(0.04), radius: 4, y: 2))
+            .overlay(shape.strokeBorder(cardBorder))
 
             if model.startStatus == .requiresApproval {
                 Button("批准登录项", action: model.openStartupSettings).buttonStyle(CampusActionStyle())
             }
-            if let issue = model.issue {
-                Text(issue).font(.caption).foregroundStyle(.red)
-            }
+            if let issue = model.issue { IssueMessage(text: issue) }
 
-            Button("卸载银杏连…", action: onUninstall)
+            Button("卸载校园续连…", action: onUninstall)
                 .buttonStyle(.borderless)
-                .font(.caption)
-                .foregroundStyle(ink.opacity(0.72))
-                .frame(maxWidth: .infinity)
+                .font(.system(size: 12))
+                .foregroundStyle(muted)
+                .frame(maxWidth: .infinity, minHeight: 20)
         }
-        .padding(16)
-        .frame(width: 310)
+        .padding(.horizontal, 18).padding(.vertical, 14)
+        .frame(width: panelWidth)
         .foregroundStyle(ink)
         .background(paper)
         .tint(accent)
@@ -170,13 +243,24 @@ struct HomeView: View {
             NetworkEditor(model: model, snapshot: model.wifi) { editing = false }
         }
     }
+}
 
-    private func switchRow(_ label: String, isOn: Binding<Bool>) -> some View {
-        Toggle(label, isOn: isOn).toggleStyle(CampusSwitchStyle())
+private struct InputStyle: ViewModifier {
+    @FocusState private var focused: Bool
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        content
+            .textFieldStyle(.plain)
+            .focused($focused)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 34)
+            .background(.white, in: shape)
+            .overlay(shape.strokeBorder(focused ? accent : cardBorder, lineWidth: focused ? 1.5 : 1))
     }
 }
 
-private struct NetworkEditor: View {
+struct NetworkEditor: View {
     @ObservedObject var model: CampusModel
     // Keep the discovery target fixed if the user changes Wi-Fi while entering credentials.
     @ViewState var snapshot: WiFiSnapshot
@@ -190,23 +274,36 @@ private struct NetworkEditor: View {
         let profile = model.profiles.first { selectedID == nil ? $0.name == current : $0.id == selectedID }
         let name = profile?.name ?? current
 
-        VStack(alignment: .leading, spacing: 14) {
-            Text(profile == nil ? "添加校园网" : "登录信息").font(.title2.bold())
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 12) {
+                Image(systemName: "wifi")
+                    .font(.system(size: 19, weight: .semibold))
+                    .frame(width: 40, height: 40)
+                    .foregroundStyle(accent)
+                    .background(ice, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(profile == nil ? "添加校园网" : "登录信息").font(.system(size: 19, weight: .semibold))
+                    if others.isEmpty, let name {
+                        Text(name).foregroundStyle(muted).lineLimit(1).truncationMode(.middle)
+                    }
+                }
+            }
             if !others.isEmpty {
                 Picker("校园网", selection: $selectedID) {
                     Text(current ?? "添加校园网").tag(nil as UUID?)
                     ForEach(others) { Text($0.name).tag(Optional($0.id)) }
                 }
+                .lineLimit(1)
                 .disabled(busy)
-            } else if let name {
-                Label(name, systemImage: "wifi").font(.subheadline)
             }
             if let name {
                 ProfileEditor(model: model, name: name, snapshot: snapshot, existing: profile, busy: $busy, close: close)
                     .id(name)
             } else {
                 HStack {
-                    Button("取消", action: close).keyboardShortcut(.cancelAction)
+                    Button("取消", action: close).buttonStyle(CampusActionStyle(primary: false))
+                        .keyboardShortcut(.cancelAction)
                     Spacer()
                     Button(snapshot.connected ? "允许识别 Wi-Fi" : "加入 Wi-Fi") {
                         close()
@@ -218,9 +315,11 @@ private struct NetworkEditor: View {
             }
         }
         .padding(20)
-        .frame(width: 310)
+        .frame(width: panelWidth)
+        .foregroundStyle(ink)
         .background(paper)
         .tint(accent)
+        .preferredColorScheme(.light)
     }
 }
 
@@ -237,37 +336,62 @@ private struct ProfileEditor: View {
     @ViewState private var credentials: [String: String] = [:]
     @ViewState private var issue: String?
 
+    private func caption(_ label: String) -> some View {
+        Text(label).font(.system(size: 12, weight: .medium)).foregroundStyle(muted)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityHidden(true)
+    }
+
+    private func fields(_ recipe: PortalRecipe) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let portal {
+                Label((portal.scheme == "http" ? "HTTP · " : "") + (portal.host ?? ""), systemImage: "globe")
+                    .font(.system(size: 12, weight: .medium)).foregroundStyle(muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(recipe.fields) { field in
+                let value = Binding(get: { credentials[field.id] ?? "" },
+                                    set: { credentials[field.id] = $0 })
+                VStack(alignment: .leading, spacing: 5) {
+                    caption(field.label)
+                    if !field.options.isEmpty {
+                        Picker(field.label, selection: value) {
+                            Text("请选择").tag("")
+                            ForEach(field.options.keys.sorted(), id: \.self) { key in
+                                Text(field.options[key]!).tag(key)
+                            }
+                        }
+                        .labelsHidden()
+                        .controlSize(.large)
+                    } else if field.secret {
+                        SecureField(field.label, text: value, prompt: Text("")).modifier(InputStyle())
+                    } else {
+                        TextField(field.label, text: value, prompt: Text("")).modifier(InputStyle())
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             if existing != nil && recipe == nil {
                 ProgressView().controlSize(.small).accessibilityLabel("正在读取登录信息")
             } else if let recipe {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        if let portal {
-                            Text((portal.scheme == "http" ? "HTTP · " : "") + (portal.host ?? ""))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        ForEach(recipe.fields) { field in
-                            let value = Binding(get: { credentials[field.id] ?? "" },
-                                                set: { credentials[field.id] = $0 })
-                            if !field.options.isEmpty {
-                                Picker(field.label, selection: value) {
-                                    Text("请选择").tag("")
-                                    ForEach(field.options.keys.sorted(), id: \.self) { key in
-                                        Text(field.options[key]!).tag(key)
-                                    }
-                                }
-                            } else if field.secret { SecureField(field.label, text: value).textFieldStyle(.roundedBorder) }
-                            else { TextField(field.label, text: value).textFieldStyle(.roundedBorder) }
-                        }
-                    }
-                }.frame(maxHeight: 246)
+                ViewThatFits(in: .vertical) {
+                    fields(recipe).fixedSize(horizontal: false, vertical: true)
+                    ScrollView { fields(recipe) }
+                }
+                .frame(maxHeight: 246)
             } else {
-                TextField("登录地址（可留空）", text: $address).textFieldStyle(.roundedBorder)
+                VStack(alignment: .leading, spacing: 5) {
+                    caption("登录地址（可留空）")
+                    TextField("登录地址（可留空）", text: $address, prompt: Text("")).modifier(InputStyle())
+                }
             }
-            if let issue { Text(issue).font(.caption).foregroundStyle(.red) }
-            HStack {
+            if let issue { IssueMessage(text: issue) }
+            HStack(spacing: 9) {
                 if let id = existing?.id {
                     Button("删除", role: .destructive) {
                         run {
@@ -276,11 +400,13 @@ private struct ProfileEditor: View {
                             close()
                         }
                     }
-                    .foregroundStyle(.red)
+                    .buttonStyle(PressStyle())
+                    .foregroundStyle(danger)
                     .help("删除此校园网及保存的登录信息")
                 }
                 Spacer()
-                Button("取消", action: close).keyboardShortcut(.cancelAction)
+                Button("取消", action: close).buttonStyle(CampusActionStyle(primary: false))
+                    .keyboardShortcut(.cancelAction)
                 if recipe == nil && existing == nil {
                     Button("识别登录页", action: identify).buttonStyle(CampusActionStyle())
                         .keyboardShortcut(.defaultAction)

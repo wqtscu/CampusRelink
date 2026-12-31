@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <title>未连接</title>
+  <g stroke="#647590" stroke-width="9" stroke-linecap="round" fill="none">
+    <path d="M11 35Q48 3 85 35M23 48Q48 26 73 48M35 61Q48 49 61 61"/>
+    <path d="M18 19l60 60" stroke="#f5f7fa" stroke-width="18"/>
+    <path d="M18 19l60 60"/>
+  </g>
+  <circle cx="48" cy="73" r="6" fill="#647590"/>
+</svg>

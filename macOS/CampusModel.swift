@@ -355,17 +355,32 @@ import SwiftUI
 #if LIGHTLINK_PREVIEW
 extension CampusModel {
     func preview(_ mode: String) {
-        enabled = true
+        enabled = mode != "paused"
+        startStatus = .notRegistered
+        profiles = []
+        issue = nil
+        let name = mode == "long" ? "Campus-Network-For-Visitors-2026" : "Campus Wi-Fi"
+        wifi = WiFiSnapshot(name: name, interface: "en0", connected: true)
         switch mode {
-        case "good": status = .online([68, 72])
+        case "good", "long": status = .online([68, 72])
         case "weak": status = .online([380, nil])
+        case "unreachable":
+            status = .internetUnavailable
+            issue = "模拟错误，暂时无法读取校园网登录信息，请检查当前配置后重试。"
+        case "offline": wifi = WiFiSnapshot()
+        case "permission": wifi.name = nil
         default: status = CampusStatus(detail: "等待校园 Wi-Fi")
         }
-        if mode != "offline" {
-            wifi = WiFiSnapshot(name: "Campus Wi-Fi", interface: "en0", connected: true)
-            let address = URL(string: portalBase)!
-            profiles = [SavedNetwork(name: "Campus Wi-Fi", portal: address,
-                recipe: PortalRecipe(kind: "campus", action: address, fields: []), values: [:])]
+        if mode == "edit" || mode == "many-fields" {
+            let site = URL(string: "https://example.invalid")!
+            var fields = [LoginField(id: "account", label: "校园网账号"),
+                          LoginField(id: "password", label: "密码", secret: true),
+                          LoginField(id: "service", label: "运营商", options: ["campus": "校园网"])]
+            if mode == "many-fields" {
+                fields += (4...8).map { LoginField(id: "demo\($0)", label: "附加选项 \($0)") }
+            }
+            profiles = [SavedNetwork(name: name, portal: site,
+                recipe: PortalRecipe(kind: "form", action: site, fields: fields), values: [:])]
         }
         statusChanged?()
     }

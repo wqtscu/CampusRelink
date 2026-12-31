@@ -10,11 +10,11 @@ namespace LightLink {
         readonly WiFiSnapshot snapshot;
         SavedNetwork existing;
         readonly SavedNetwork current;
-        readonly Label heading = Theme.Label("", 16.5f, true);
+        readonly Label heading = Theme.Label("", 14.25f, true);
         readonly Label network = Theme.Label("", 9);
         readonly ComboBox picker = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         readonly Panel viewport = new Panel { AutoScroll = true, BackColor = Theme.Paper };
-        readonly Button remove = Theme.Action("删除", false);
+        readonly Button remove = new QuietButton("删除");
         readonly Button cancel = Theme.Action("取消", false);
         readonly List<SavedNetwork> choices = new List<SavedNetwork>();
         bool resetting;
@@ -34,26 +34,31 @@ namespace LightLink {
             this.snapshot = snapshot;
             current = existing;
             SizeGripStyle = SizeGripStyle.Hide;
-            Font = new Font("Microsoft YaHei UI", 9);
+            Font = new Font("Microsoft YaHei UI", 9.75f);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
             AutoScaleDimensions = new SizeF(96, 96);
             AutoScaleMode = AutoScaleMode.Dpi;
             BackColor = Theme.Paper;
-            ClientSize = new Size(310, 220);
+            ClientSize = new Size(Theme.PanelWidth, 202);
+            DoubleBuffered = true;
+            network.ForeColor = Theme.Muted;
+            network.AutoEllipsis = true;
+            heading.TextAlign = network.TextAlign = ContentAlignment.MiddleLeft;
+            fields.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             Controls.AddRange(new Control[] { heading, network, picker, viewport, issue, commit, cancel, remove });
             fields.ColumnCount = 1;
             fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             fields.Dock = DockStyle.Top;
             fields.AutoSize = true;
             viewport.Controls.Add(fields);
-            issue.ForeColor = Color.Maroon;
+            issue.ForeColor = Theme.Danger;
             commit.Click += Commit;
             cancel.DialogResult = DialogResult.Cancel;
             CancelButton = cancel;
             AcceptButton = commit;
-            remove.ForeColor = Color.Maroon;
+            remove.ForeColor = Theme.Danger;
             remove.Click += (sender, args) => {
                 if (existing == null) return;
                 RemoveRequested = true;
@@ -76,30 +81,63 @@ namespace LightLink {
         int D(int points) { return (points * DeviceDpi + 48) / 96; }
         bool HasTarget { get { return existing != null || (snapshot.Connected && !string.IsNullOrEmpty(snapshot.Name)); } }
 
+        protected override void OnPaint(PaintEventArgs e) {
+            base.OnPaint(e);
+            Theme.FillRound(e.Graphics, new Rectangle(D(20), D(20), D(40), D(40)), D(12), Theme.Ice);
+            Theme.DrawWiFi(e.Graphics, new Rectangle(D(30), D(30), D(20), D(20)), Theme.Accent);
+        }
+
         void Relayout() {
             bool select = choices.Count > 1;
-            int y = 16;
-            heading.SetBounds(D(20), D(y), D(270), D(31)); y += 43;
+            bool showName = !select && HasTarget;
+            int left = D(20), width = D(Theme.PanelWidth - 40);
+            heading.SetBounds(D(70), D(showName ? 17 : 26), D(246), D(28));
+            network.SetBounds(D(70), D(43), D(246), D(20));
+            network.Visible = showName;
+            int y = D(76);
             picker.Visible = select;
-            network.Visible = !select && HasTarget;
-            if (select) { picker.SetBounds(D(20), D(y), D(270), D(26)); y += 37; }
-            else if (HasTarget) { network.SetBounds(D(20), D(y), D(270), D(21)); y += 33; }
+            if (select) {
+                picker.SetBounds(left, y, width, D(26));
+                y = picker.Bottom + D(14);
+            }
             viewport.Visible = HasTarget;
             if (HasTarget) {
-                int height = page == null ? 57 : Math.Min(246, 40 + 50 * page.Recipe.Fields.Count);
-                viewport.SetBounds(D(20), D(y), D(270), D(height)); y += height + 10;
+                viewport.Width = width;
+                int contentHeight = fields.GetPreferredSize(new Size(width, 0)).Height;
+                viewport.SetBounds(left, y, width, Math.Min(D(246), contentHeight));
+                y = viewport.Bottom + D(6);
             }
             issue.Visible = issue.Text.Length != 0;
-            if (issue.Text.Length > 0) { issue.SetBounds(D(20), D(y), D(270), D(34)); y += 39; }
-            int actionWidth = HasTarget && page == null ? 96 : 106;
-            commit.SetBounds(D(290 - actionWidth), D(y), D(actionWidth), D(25));
-            cancel.SetBounds(D(232 - actionWidth), D(y), D(52), D(25));
-            remove.SetBounds(D(20), D(y), D(48), D(25));
+            if (issue.Text.Length > 0) {
+                int height = TextRenderer.MeasureText(issue.Text, issue.Font, new Size(width, int.MaxValue),
+                    TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + D(4);
+                issue.SetBounds(left, y, width, height);
+                y = issue.Bottom + D(12);
+            }
+            int actionWidth = D(HasTarget ? 104 : 128);
+            commit.SetBounds(left + width - actionWidth, y, actionWidth, D(34));
+            cancel.SetBounds(commit.Left - D(68), y, D(58), D(34));
+            remove.SetBounds(left, y, D(42), D(34));
             remove.Visible = existing != null;
-            ClientSize = new Size(D(310), D(y + 45));
+            ClientSize = new Size(D(Theme.PanelWidth), commit.Bottom + D(20));
         }
 
         protected override void OnShown(EventArgs e) { base.OnShown(e); Relayout(); }
+
+        protected override void OnDpiChanged(DpiChangedEventArgs e) {
+            base.OnDpiChanged(e);
+            BeginInvoke((Action)Relayout);
+        }
+
+        void ClearFields() {
+            // The address input is reused after the network selection changes.
+            address.Parent?.Controls.Remove(address);
+            foreach (Control c in fields.Controls.Cast<Control>().ToArray()) {
+                fields.Controls.Remove(c);
+                c.Dispose();
+            }
+            inputs.Clear();
+        }
 
         void ResetProfile(SavedNetwork value) {
             resetting = true;
@@ -107,11 +145,7 @@ namespace LightLink {
             page = null;
             issue.Text = "";
             address.Text = "";
-            foreach (Control c in fields.Controls.Cast<Control>().ToArray()) {
-                fields.Controls.Remove(c);
-                if (c != address) c.Dispose();
-            }
-            inputs.Clear();
+            ClearFields();
             Text = heading.Text = existing == null ? "添加校园网" : "登录信息";
             network.Text = existing?.Name ?? snapshot.Name ?? "";
             commit.Enabled = true;
@@ -125,25 +159,37 @@ namespace LightLink {
 
         void Row(string caption, Control control) {
             var label = Theme.Label(caption, 9);
+            label.ForeColor = Theme.Muted;
             label.AutoSize = true;
-            label.Margin = new Padding(0, 6, 0, 2);
+            label.MaximumSize = new Size(D(Theme.PanelWidth - 40), 0);
+            label.Margin = new Padding(0, 0, 0, D(control == null ? 12 : 4));
             fields.Controls.Add(label);
             if (control == null) return;
             control.AccessibleName = caption;
-            control.Dock = DockStyle.Top;
-            control.Margin = new Padding(0, 0, 8, 4);
-            fields.Controls.Add(control);
+            Control row = control;
+            if (control is TextBox input) {
+                input.BorderStyle = BorderStyle.None;
+                input.BackColor = Color.White;
+                input.ForeColor = Theme.Ink;
+                var frame = new RoundPanel(9, Color.White) { Outline = Theme.Border, Height = D(34) };
+                frame.Padding = new Padding(D(10), Math.Max(0, (frame.Height - input.PreferredHeight) / 2), D(10), 0);
+                input.Dock = DockStyle.Top;
+                frame.Enter += (sender, args) => { frame.Outline = Theme.Accent; frame.Invalidate(); };
+                frame.Leave += (sender, args) => { frame.Outline = Theme.Border; frame.Invalidate(); };
+                frame.Click += (sender, args) => input.Focus();
+                frame.Controls.Add(input);
+                row = frame;
+            }
+            row.Dock = DockStyle.Top;
+            row.Margin = new Padding(0, 0, 0, D(10));
+            fields.Controls.Add(row);
         }
 
         void ShowAddress() { Row("登录地址（可留空）", address); }
 
         void ShowForm(ParsedPage result) {
             page = result;
-            foreach (Control c in fields.Controls.Cast<Control>().ToArray()) {
-                fields.Controls.Remove(c);
-                if (c != address) c.Dispose();
-            }
-            inputs.Clear();
+            ClearFields();
             Row((page.Address.Scheme == "http" ? "HTTP · " : "") + page.Address.Host, null);
             foreach (LoginField field in page.Recipe.Fields) {
                 string value = "";

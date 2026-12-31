@@ -55,11 +55,11 @@ namespace LightLink {
             window.AutomaticChanged += SetEnabled;
             window.StartupChanged += SetStartup;
             window.FormClosed += (sender, args) => ExitThread();
-            trayStatus = trayMenu.Items.Add("银杏连");
+            trayStatus = trayMenu.Items.Add("校园续连");
             trayStatus.Enabled = false;
             trayMenu.Items.Add(new ToolStripSeparator());
-            trayMenu.Items.Add("打开银杏连", null, (sender, args) => ShowWindow());
-            trayMenu.Items.Add("退出银杏连", null, (sender, args) => ExitThread());
+            trayMenu.Items.Add("打开校园续连", null, (sender, args) => ShowWindow());
+            trayMenu.Items.Add("退出校园续连", null, (sender, args) => ExitThread());
             tray.ContextMenuStrip = trayMenu;
             tray.MouseClick += (sender, args) => { if (args.Button == MouseButtons.Left) ShowWindow(); };
             tray.Icon = icons[0];
@@ -112,7 +112,7 @@ namespace LightLink {
             var display = data.Enabled ? state : new CampusStatus(title: "已暂停");
             window.Render(display, wifi, Active != null, data.Enabled, StartupEnabled(), issue);
             tray.Icon = icons[(int)display.Quality];
-            tray.Text = "银杏连 · " + display.Title;
+            tray.Text = "校园续连 · " + display.Title;
             trayStatus.Text = tray.Text;
         }
 
@@ -211,7 +211,7 @@ namespace LightLink {
                 if (!Uninstall.Confirm(window)) return;
                 Uninstall.StartRegistered(Application.ExecutablePath);
             } catch (SafeError e) { issue = e.Message; Render(); return; }
-            catch { issue = "无法启动卸载程序，请从 Windows 设置中卸载银杏连。"; Render(); return; }
+            catch { issue = "无法启动卸载程序，请从 Windows 设置中卸载校园续连。"; Render(); return; }
             ExitThread();
         }
 

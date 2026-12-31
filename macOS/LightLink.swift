@@ -20,11 +20,11 @@ final class CampusApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             .paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         let menu = NSMenu()
-        let status = menu.addItem(withTitle: "银杏连", action: nil, keyEquivalent: "")
+        let status = menu.addItem(withTitle: "校园续连", action: nil, keyEquivalent: "")
         status.isEnabled = false
         menu.addItem(.separator())
-        add("打开银杏连", #selector(show), to: menu)
-        add("退出银杏连", #selector(quit), to: menu)
+        add("打开校园续连", #selector(show), to: menu)
+        add("退出校园续连", #selector(quit), to: menu)
         item.menu = menu
         statusItem = item
         statusLine = status
@@ -32,8 +32,8 @@ final class CampusApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         updateMenu()
 
         let appMenu = NSMenu()
-        let applicationMenu = NSMenu(title: "银杏连")
-        applicationMenu.addItem(withTitle: "退出银杏连", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let applicationMenu = NSMenu(title: "校园续连")
+        applicationMenu.addItem(withTitle: "退出校园续连", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let applicationItem = NSMenuItem()
         applicationItem.submenu = applicationMenu
         appMenu.addItem(applicationItem)
@@ -71,7 +71,7 @@ final class CampusApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let button = statusItem?.button else { return }
         if button.image !== image { button.image = image }
 
-        let label = "银杏连 · " + state.title
+        let label = "校园续连 · " + state.title
         guard statusLine?.title != label else { return }
         button.toolTip = label
         button.setAccessibilityLabel(label)
@@ -84,7 +84,7 @@ final class CampusApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 self?.confirmUninstall()
             }))
             let window = NSWindow(contentViewController: view)
-            window.title = "银杏连"
+            window.title = "校园续连"
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.titleVisibility = .hidden
             window.isReleasedWhenClosed = false
@@ -122,8 +122,8 @@ final class CampusApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let window else { return }
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "卸载银杏连？"
-        alert.informativeText = "银杏连会取消登录时启动、移到废纸篓并退出。校园网配置和登录信息会保留。"
+        alert.messageText = "卸载校园续连？"
+        alert.informativeText = "校园续连会取消登录时启动、移到废纸篓并退出。校园网配置和登录信息会保留。"
         alert.addButton(withTitle: "取消").keyEquivalent = "\u{1b}"
         let remove = alert.addButton(withTitle: "移到废纸篓")
         remove.hasDestructiveAction = true
@@ -148,7 +148,7 @@ final class CampusApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if registered { try startup.unregister() }
         } catch {
             model.refreshStartup()
-            showUninstallError("无法取消登录时启动。请在系统设置的登录项中关闭银杏连，再重试。")
+            showUninstallError("无法取消登录时启动。请在系统设置的登录项中关闭校园续连，再重试。")
             return
         }
 

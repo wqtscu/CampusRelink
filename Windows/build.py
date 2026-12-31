@@ -28,7 +28,7 @@ command = [
     toolchain / "dotnet" / ("dotnet.exe" if os.name == "nt" else "dotnet"), csc, "/nologo", "/noconfig", "/nostdlib+", "/target:winexe",
     "/platform:anycpu", "/optimize+", "/deterministic+", "/warnaserror+", "/langversion:7.3",
     "/win32icon:" + str(art / "LightLink.ico"), "/win32manifest:" + str(windows / "app.manifest"),
-    "/out:" + str(output / "GinkgoLink.exe"),
+    "/out:" + str(output / "CampusRelink.exe"),
     *("/reference:" + str(refs / (name + ".dll")) for name in assemblies),
     *("/resource:" + str(path) + ",LightLink." + path.name for path in sorted(art.iterdir()) if path.suffix in (".ico", ".png") and path.name != "LightLink.ico"),
     *sorted(windows.glob("*.cs")),

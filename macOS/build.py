@@ -18,7 +18,7 @@ root = Path(__file__).resolve().parents[1]
 mac = root / "macOS"
 art = root / "Shared" / "Art"
 build = root / "build" / ("mac-preview" if args.preview else "mac")
-app = (args.app_parent or build).resolve() / ("银杏连预览.app" if args.preview else "银杏连.app")
+app = (args.app_parent or build).resolve() / ("校园续连预览.app" if args.preview else "校园续连.app")
 contents = app / "Contents"
 bin_dir = contents / "MacOS"
 resources = contents / "Resources"
@@ -31,13 +31,13 @@ def run(*command):
 
 plist = {
     "CFBundleIdentifier": "app.campusguard.desktop" + (".preview" if args.preview else ""),
-    "CFBundleName": "银杏连",
-    "CFBundleDisplayName": "银杏连",
+    "CFBundleName": "校园续连",
+    "CFBundleDisplayName": "校园续连",
     "CFBundleExecutable": "LightLink",
     "CFBundlePackageType": "APPL",
-    "CFBundleShortVersionString": "1.0.12",
-    "CFBundleVersion": "62",
-    "CFBundleIconFile": "GinkgoLink.icns",
+    "CFBundleShortVersionString": "1.0.13",
+    "CFBundleVersion": "63",
+    "CFBundleIconFile": "CampusRelink.icns",
     "LSMinimumSystemVersion": "13.0",
     "NSLocationUsageDescription": "识别当前 Wi-Fi，用于匹配已保存的校园网。",
     "NSLocationWhenInUseUsageDescription": "识别当前 Wi-Fi，用于匹配已保存的校园网。",
@@ -46,10 +46,10 @@ plist = {
 }
 (contents / "Info.plist").write_bytes(plistlib.dumps(plist))
 
-for name in ("mark", "offline", "weak", "good"):
+for name in ("mark", "offline", "weak", "good", "tray-offline", "tray-weak", "tray-good"):
     shutil.copyfile(art / (name + ".png"), resources / (name + ".png"))
 (resources / "LightLink.icns").unlink(missing_ok=True)
-shutil.copyfile(art / "GinkgoLink.icns", resources / "GinkgoLink.icns")
+shutil.copyfile(art / "CampusRelink.icns", resources / "CampusRelink.icns")
 
 sdk = subprocess.check_output(["xcrun", "--sdk", "macosx", "--show-sdk-path"], text=True).strip()
 files = sorted(mac.glob("*.swift"))
@@ -74,7 +74,7 @@ run("codesign", "--force", "--sign", args.sign, "--timestamp=none", app)
 run("codesign", "--verify", "--deep", "--strict", app)
 if not args.preview:
     (root / "release").mkdir(exist_ok=True)
-    with ZipFile(root / "release" / "GinkgoLink-macOS.zip", "w", ZIP_DEFLATED, compresslevel=9) as archive:
+    with ZipFile(root / "release" / "CampusRelink-macOS.zip", "w", ZIP_DEFLATED, compresslevel=9) as archive:
         for file in sorted(app.rglob("*")):
             if file.is_file():
                 archive.write(file, file.relative_to(app.parent))

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>校园续连</title>
+  <defs>
+    <linearGradient id="tile" x1="15%" y1="0" x2="80%" y2="100%">
+      <stop stop-color="#30a5ff"/>
+      <stop offset=".55" stop-color="#2462ed"/>
+      <stop offset="1" stop-color="#283fbd"/>
+    </linearGradient>
+    <linearGradient id="loop" x1="72%" y1="100%" x2="34%" y2="5%">
+      <stop stop-color="#67edff"/>
+      <stop offset=".64" stop-color="#d9faff"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#tile)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M106 63a42 42 0 1 1-14-30" stroke="url(#loop)" stroke-width="10"/>
+    <path d="M75 33h17V16" stroke="white" stroke-width="10"/>
+    <path d="M42 56q22-19 44 0M52 68q12-10 24 0" stroke="white" stroke-width="9"/>
+  </g>
+  <circle cx="64" cy="80" r="6" fill="white"/>
+</svg>
